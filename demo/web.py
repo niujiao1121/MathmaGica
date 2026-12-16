@@ -4,6 +4,7 @@ from pathlib import Path
 
 folder = Path(__file__).parent
 src = (folder / 'Chapter.gd').read_text().split('# PORTABLE')[1]
+src = src.replace("= [\n", "= [").replace(",\n\t\"", ",\"").replace("\n]", "]")
 out = []
 depth = 0
 for raw in src.splitlines():
@@ -23,6 +24,8 @@ for raw in src.splitlines():
         elif s.startswith('for '):
             var, seq = s[4:].split(' in ')
             s = 'for(const '+var+' of '+seq+')'
+        elif s.startswith('while '):
+            s = 'while('+s[6:]+')'
         elif s.startswith('if '):
             s = 'if('+s[3:]+')'
         elif s.startswith('elif '):

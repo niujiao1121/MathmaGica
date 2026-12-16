@@ -27,7 +27,7 @@ function chime(){
  }catch{}
 }
 canvas.onpointerdown=e=>{e.preventDefault();const r=canvas.getBoundingClientRect();tap((e.clientX-r.left)*1152/r.width,(e.clientY-r.top)*648/r.height);chime()};
-onkeydown=e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key===' '?'space':e.key.toLowerCase();if(['space','enter','g','tab','0','1','2','3','escape'].includes(k)){e.preventDefault();key(k);chime()}};
+onkeydown=e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key===' '?'space':e.key.toLowerCase();if(['space','enter','g','tab','j','4','0','1','2','3','escape'].includes(k)){e.preventDefault();key(k);chime()}};
 let last=performance.now();
 function draw(now){tick(min(.05,(now-last)/1000));last=now;paint();requestAnimationFrame(draw)}
 requestAnimationFrame(draw);

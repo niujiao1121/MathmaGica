@@ -46,10 +46,10 @@ var dest = 0
 var target = 0
 var px = 171.0
 var py = 362.0
-var xs = [171,400,684,477,948]
-var ys = [362,412,315,171,191]
-var names = ["星灯村","麦穗坡","断月桥","旧观星台","神灵之庭"]
-var goals = ["与守灯人交谈","赶走麦穗坡的野猪","前往断月桥","调查观星台的微光","再去看看桥上的人","进入神灵之庭","阅读手札"]
+var xs = [171,382,684,477,948,176,501,938]
+var ys = [362,425,315,171,191,161,306,418]
+var names = ["星灯村","麦穗坡","断月桥","旧观星台","神灵之庭","猎人小屋","无名墓园","渡船工坊"]
+var goals = ["与守灯人交谈","赶走麦穗坡的野猪","前往断月桥","追查桥上不灭的灯","再去看看桥上的人","进入神灵之庭","阅读手札"]
 var route = [0,1,2,3,2,4,4]
 var t = 0.0
 var elapsed = 0.0
@@ -68,13 +68,110 @@ var slot = 0
 var lock = 0.0
 var phase = 0
 var logline = ""
-var crystals = ["空槽","雪盐","蜜珀","夜石"]
-var colors = ["#7387ad",cream,gold,violet]
+var crystals = ["空槽","雪盐","蜜珀","夜石","青苔晶"]
+var colors = ["#7387ad",cream,gold,violet,"#95e3a2"]
 var titles = ["荆棘野猪","渡桥幽灵","星轨守望者"]
 var skills = ["冲撞","寒雾","星落"]
 
 var shot = [10,0]
 var before = [0,0]
+var entries = ["灯芯上的盐","猎人的废杖","守墓人的值夜簿","磨坊的蜜珀","四方灯试验","渡船人的遗言","工匠的返修单","药铺的收条","倒悬的灯","渡口的灯"]
+var sources = ["星灯村  /  守灯人","猎人小屋  /  老弥","无名墓园  /  值夜簿","麦穗坡  /  磨坊账册","旧观星台  /  实验册","断月桥  /  渡船人","渡船工坊  /  第七号灯","渡船工坊  /  药师来信","神灵之庭  /  石刻","神灵之庭  /  手札末页"]
+var texts = [
+	"光杖空着也能点亮一芯。|每添一粒雪盐，东窗就多亮一芯。|盐要干燥，湿了容易黏在杖孔里。",
+	"我花半冬的皮子换来这块乌石。|鹿毛没焦一根，树后的蓝磷火倒灭了。|退货？观星台那老头子已经搬走了。",
+	"初九，蓝火又从河上漂来了。|照旧把夜石压进提灯，挨个走过碑前。|每响一声铃，便少一团火。|明早记着把石头还给观星台。",
+	"一芯隔着蜜珀，墙上就有两道影。|两芯隔着它，墙上就有四道。|老板说，往后灯油只领一半。",
+	"空杖照东窗。垫了乌石，北窗亮了。|把第二片也垫进去，光落在西墙。|我把灯座钉死了。转的究竟是什么？",
+	"我把两孔都凿浅了，半粒石头就够。|光先走过左孔，再穿过右孔。|两盏守夜灯都熄了，他才能下工。",
+	"船头和桅顶各要一芯，东边金，北边青。|学徒先撒盐，再盖乌石。|桅顶亮了两芯，船头却漆黑。|零件没换，师傅只把它们换了个位置。",
+	"送来的青苔晶收到了。|以前要两片乌石，才照得亮西边的药柜。|这一片就够了。省下的杖孔正好放蜜珀。",
+	"火在盏上，借同色的光送它归去。|火已入水，岸上的光只会把它压得更深。|从西窗借一束光，照一照水底。",
+	"东边的灯，北边的星，西边的影，南边的海。|你若走得够远，还会看见第一盏灯。"
+]
+var known = [false,false,false,false,false,false,false,false,false,false]
+var page = 0
+var pin = -1
+var saved_mode = "map"
+var problem = ""
+var lead = -1
+var misses = 0
+var last_glow = 0
+var trial = false
+var scars = 0
+var parents = [0,0,1,1,2,0,1,2]
+
+func remember(i):
+	known[i] = true
+	page = i
+
+func count_notes():
+	var total = 0
+	for item in known:
+		if item:
+			total += 1
+	return total
+
+func read_note(i):
+	remember(i)
+	say(sources[i],texts[i])
+
+func book():
+	if mode == "book":
+		mode = saved_mode
+	elif place == dest and lock <= 0:
+		saved_mode = mode
+		mode = "book"
+
+func observe():
+	var left = abs(ey)
+	if enemy == 2:
+		left += abs(ex)
+	var progress = left < last_glow
+	last_glow = left
+	if progress:
+		misses = 0
+		problem = ""
+		lead = -1
+		return
+	misses += 1
+	if enemy == 1:
+		scars += 1
+		if misses >= 2:
+			problem = "桥板快烧穿了，蓝火却没少。墓园也有这样的火。"
+			lead = 6
+			if known[2] and stage < 4:
+				problem = "值夜簿里提到的石头，天亮后送去了哪儿？"
+				lead = 3
+			elif stage >= 4:
+				problem = "这盏灯的颜色，像极了观星台的北窗。"
+				lead = 3
+			if known[2]:
+				page = 2
+			elif stage >= 4:
+				page = 4
+	elif enemy == 2 and misses >= 2:
+		problem = "灯芯没变少。老船匠修过这样的双灯，去工坊看看？"
+		lead = 7
+		if known[6]:
+			page = 6
+		if ey < 0:
+			problem = "蓝火沉进水里了。先撤离，去工坊试试把灯分开。"
+			lead = 7
+		elif ex < 0:
+			problem = "灯火落进水里了。石刻提到的西窗，在观星台。"
+			page = 8
+			lead = 3
+		elif known[6]:
+			problem = "两孔里的石头没变，工匠却让光落在了两处。"
+			lead = 3
+
+func investigate():
+	var spot = lead
+	mode = "map"
+	problem = ""
+	lead = -1
+	travel(spot)
 
 func say(person,words):
 	who = person
@@ -88,33 +185,29 @@ func hint(words):
 func travel(i):
 	if mode != "map" or dest != place:
 		return
-	if i == 4 and stage < 5:
+	if (i == 4 or i == 7) and stage < 5:
 		hint("桥上的幽灵封住了去路。")
 		return
-	if i == 3 and stage < 3:
-		hint("观星台尚未亮起。先调查断月桥。")
-		return
-	if i == 2 and stage < 2:
+	if (i == 2 or i == 3 or i == 6) and stage < 2:
 		hint("野猪堵住了山路。")
 		return
 	if i == 1 and stage == 0:
 		hint("先问问村口的守灯人。")
 		return
 	target = i
-	dest = next_stop()
+	dest = target
+	if place != target:
+		dest = next_stop()
 	if dest == place:
 		arrive()
 
 func next_stop():
-	if place == target or place == 2:
-		if place == 2 and target == 0:
-			return 1
-		return target
-	if place == 0:
-		return 1
-	if place == 1 and target == 0:
-		return 0
-	return 2
+	var node = target
+	while node != 0:
+		if parents[node] == place:
+			return node
+		node = parents[node]
+	return parents[place]
 
 func tick(dt):
 	t += dt
@@ -145,6 +238,7 @@ func arrive():
 		sp = 4
 		if stage == 0:
 			stage = 1
+			remember(0)
 			say("守灯人   ·   雪盐短杖","我的灯一夜没灭，桥那边却再没有人回来。|我的旧法杖，杖头还嵌着一小粒雪盐。拿去吧。|先去麦穗坡，赶走堵路的野猪。")
 		else:
 			say("守灯人   ·   生命与魔力已恢复","小时候我们拿河边的石头串手链。|同样的几颗石头，换个次序，照出来的光就不一样。")
@@ -152,15 +246,29 @@ func arrive():
 		fight(0)
 	elif place == 2 and stage >= 2 and stage <= 4:
 		fight(1)
-	elif place == 3 and stage == 3:
+	elif place == 3 and (stage == 2 or stage == 3):
 		stage = 4
+		remember(4)
 		say("旧观星台   ·   拾得夜石","一块乌黑的石头躺在空灯盏里。|你把它举到月光下。手心没亮，头顶的飞蛾却惊散了。|你听见桥上传来歌声。离开前，也可以再来这里试灯。")
 	elif place == 3 and stage >= 4:
 		mode = "study"
 		a = 3
 		b = 0
 		slot = 0
+	elif place == 5:
+		read_note(1)
+	elif place == 6:
+		read_note(2)
+	elif place == 7:
+		if not known[6]:
+			read_note(6)
+		else:
+			mode = "study"
+			a = 1
+			b = 3
+			slot = 0
 	elif place == 4 and stage == 5:
+		remember(8)
 		fight(2)
 	elif stage == 6:
 		mode = "end"
@@ -174,8 +282,15 @@ func fight(kind):
 	ey = [0,60,30][kind]
 	turn = 1
 	phase = 0
-	a = [1,2,1][kind]
-	b = 0
+	misses = 0
+	scars = 0
+	problem = ""
+	lead = -1
+	last_glow = ex+ey
+	if not trial:
+		a = [1,2,1][kind]
+		b = 0
+	trial = false
 	slot = 0
 	sp = 4
 	logline = ["野猪拱翻了麦筐。它正盯着你的法杖。","桥板吱呀作响，脚下却没有脚印。","「替我熄灯吧。两盏都熄了，我就能回家了。」"][kind]
@@ -187,6 +302,8 @@ func apply_crystal(x,y,c):
 		return [2*x,2*y]
 	if c == 3:
 		return [-y,x]
+	if c == 4:
+		return [-x,-y]
 	return [x,y]
 
 func power():
@@ -231,9 +348,11 @@ func act(action):
 	lock = 0.65
 
 func resolve():
+	if enemy > 0:
+		observe()
 	if stage == 2:
 		stage = 3
-		logline = "影子被打散了。蓝火纹丝未动。远处的旧观星台亮了一下。"
+		logline = "杖光穿了过去。六团蓝火纹丝未动。远处的旧观星台亮了一下。"
 		return
 	if enemy == 0:
 		logline = "野猪踉跄了一下。"
@@ -250,12 +369,16 @@ func resolve():
 	if dead():
 		if enemy == 0:
 			stage = 2
+			remember(3)
 			say("麦穗坡   ·   拾得蜜珀","野猪逃进树林，留下一块蜜色的水晶。|你把它靠近烛芯。墙上多了一道同样的影子。|桥那边忽然传来了铃声。")
 		elif enemy == 1:
 			stage = 5
+			remember(5)
 			say("渡桥幽灵   ·   获得双槽法杖","谢谢你。现在桥上的灯，终于能熄灭了。|我替你在杖头又凿了个小孔。碎晶掰开，两边都能放。|庭院里那位也在等人替他熄灯。别让灯烧到另一面去。")
 		elif phase == 0:
 			phase = 1
+			last_glow = 30
+			misses = 0
 			ex = -10
 			ey = 20
 			sp = 4
@@ -263,6 +386,7 @@ func resolve():
 			logline = "「等等……水里还亮着一盏。」神灵俯下身，望向倒影。"
 		else:
 			stage = 6
+			remember(9)
 			mode = "end"
 		return
 	hp -= intent()
@@ -274,13 +398,25 @@ func resolve():
 		dest = 0
 		px = xs[0]
 		py = ys[0]
-		say("守灯人   ·   已返回星灯村","你在灯下醒来。水晶和法杖都还在。|下次听见风声变重，就先躲到护符后面。")
+		if lead >= 0:
+			say("守灯人   ·   已返回星灯村","你在灯下醒来，想起刚才的景象。|"+problem+"|不急着再去。先去"+names[lead]+"走走吧。")
+		else:
+			say("守灯人   ·   已返回星灯村","你在灯下醒来。水晶和法杖都还在。|下次听见风声变重，就先躲到护符后面。")
+
+func chip_width():
+	if known[7]:
+		return 115
+	return 144
 
 func equip(i):
+	if i == 4 and not known[7]:
+		return
 	if i > 1 and stage < 2:
 		return
 	if i == 3 and stage < 4:
 		return
+	if mode == "study":
+		trial = true
 	if slot == 0:
 		a = i
 	else:
@@ -291,11 +427,18 @@ func equip(i):
 func key(k):
 	if lock > 0:
 		return
+	if k == "j" and mode != "talk":
+		book()
+		return
+	if mode == "book":
+		if k == "escape" or k == "space" or k == "enter":
+			book()
+		return
 	if mode == "study" and (k == "escape" or k == "space" or k == "enter"):
 		mode = "map"
 		return
 	if mode == "fight" or mode == "study":
-		if k == "1" or k == "2" or k == "3" or k == "0":
+		if k == "1" or k == "2" or k == "3" or k == "4" or k == "0":
 			equip(int(k))
 		if k == "tab" and stage >= 5:
 			slot = 1-slot
@@ -311,11 +454,34 @@ func key(k):
 func tap(x,y):
 	if lock > 0:
 		return
+	if mode == "book":
+		if x > 946 and y < 112:
+			book()
+		elif x > 40 and x < 324 and y >= 128 and y < 568:
+			var idx = int((y-128)/44)
+			if known[idx]:
+				page = idx
+		elif known[page] and x > 355 and x < 725 and y > 490 and y < 570:
+			if pin >= 0:
+				pin = -1
+			else:
+				pin = page
+		return
+	if mode != "talk" and x > 966 and y < 60:
+		book()
+		return
 	if mode == "talk":
 		mode = "map"
+		if place == 7 and who == sources[6]:
+			arrive()
 	elif mode == "end":
 		if y > 510 and x > 420 and x < 730:
 			stage = 0
+			trial = false
+			for j in range(10):
+				known[j] = false
+			pin = -1
+			page = 0
 			dest = 0
 			place = 0
 			px = xs[0]
@@ -326,15 +492,27 @@ func tap(x,y):
 	elif mode == "map":
 		if y > 536 and x > 850:
 			travel(route[stage])
-		for i in range(5):
-			if abs(x-xs[i]) < 90 and abs(y-ys[i]+28) < 79:
+		for i in range(8):
+			if abs(x-xs[i]) < 78 and abs(y-ys[i]+24) < 69:
 				travel(i)
+				return
 	elif mode == "fight" or mode == "study":
-		if mode == "study" and y > 530 and x > 660:
+		if mode == "fight" and lead >= 0 and x > 838 and y > 305 and y < 362:
+			investigate()
+			return
+		if mode == "study" and place == 7 and y > 470 and y < 540 and x > 660:
+			var beam = power()
+			if beam[0] == 10 and beam[1] == 10:
+				remember(7)
+				say("两盏船灯亮了   ·   拾得青苔晶","船舱里传来一声轻响。暗格里滚出一枚绿色晶石。|药师的收条上写着，原先得用两片乌石才照得亮的西窗，|现在用这一片就够了。")
+			else:
+				hint("船头和桅顶各要一芯。再看看工匠的返修单。")
+			return
+		if mode == "study" and y > 540 and x > 660:
 			mode = "map"
 			return
-		if x >= 32 and x < 608 and y > 546 and y < 612:
-			equip(int((x-32)/144))
+		if x >= 32 and x < 607 and y > 546 and y < 612:
+			equip(int((x-32)/chip_width()))
 		if y >= 477 and y < 537 and x >= 32 and x < 592 and stage >= 5:
 			slot = int((x-32)/280)
 		if x >= 650 and x < 1120 and y > 548 and y < 615:
@@ -458,7 +636,7 @@ func world():
 		var y = 50+(i*43)%476
 		if (x < 340 and y < 240) or (x > 816 and y > 330) or x < 65 or x > 1080 or (x > 334 and x < 570 and y > 460):
 			pine(x,y,4+i%4,"#112b3c","#225052")
-	for pair in [[0,1],[1,2],[2,3],[2,4]]:
+	for pair in [[0,1],[1,2],[1,3],[2,4],[0,5],[1,6],[2,7]]:
 		var u = pair[0]
 		var v = pair[1]
 		for i in range(40):
@@ -474,21 +652,39 @@ func world():
 	for i in [293,333]:
 		box(595,i,185,5,"#523b49")
 	hut(133,316)
-	hut(234,275)
+	hut(176,157)
+	hut(938,413)
+	box(953,362,39,7,"#382134")
+	for j in range(3):
+		var gx = 459+j*39
+		var gy = 287+j%2*17
+		box(gx-12,gy-39,24,39,"#737697")
+		box(gx-8,gy-43,16,8,dim)
+		box(gx-8,gy-29,16,4,ink)
+		wisp(gx,gy-54+4*sin(t*3+j),2)
+	if stage < 5:
+		box(898,386,80,6,ink)
 	sprite(["..ggg..",".gwwwg.",".hsssh.",".hsksk.","..www..",".grrrg.","grrrrrg","rrrprrr","..p.p.."],226,360,5)
 	arch(477,177)
 	if stage >= 4:
 		star(477,130,9+2*sin(t*3),mint)
 	arch(948,195)
 	if stage < 2:
-		sprite(pig,400,411,4)
+		tracks(285,394,2)
+		sprite(pig,382,425,4)
 	if stage < 5:
-		sprite(soul,684,316+sin(t*3)*4,4)
+		sprite(soul,684,297+sin(t*3)*5,4)
+		wisp(638,275+sin(t*3)*5,2)
+		wisp(731,275+cos(t*3)*5,2)
 	if stage == 3:
 		star(477,132,18,violet)
 	if stage < 6:
-		sprite(idol,948,195+sin(t*2)*4,4)
-	for i in range(5):
+		dot(948,146,46,gold)
+		dot(948,146,43,"#4c355d")
+		sprite(idol,948,185+sin(t*2)*4,4)
+		star(882,155,12,gold)
+		wisp(1015,155,2)
+	for i in range(8):
 		var c = dim
 		if i == route[stage]:
 			c = gold
@@ -509,7 +705,7 @@ func world():
 	txt("MathmaGica",60,41,26,gold)
 	txt("第一章    /    渡口的灯",280,39,18,cream)
 	txt("生命  "+str(hp)+" / 100",770,39,18,red)
-	txt("水晶   "+str(min(stage,2)+int(stage>=4))+" / 3",978,39,18,mint)
+
 	panel(24,535,1104,90)
 	txt("旅途  0"+str(stage+1)+"   /   07",50,570,15,gold)
 	txt(goals[stage],50,604,23,cream)
@@ -518,6 +714,38 @@ func world():
 	else:
 		txt("点击地点探索   ·   返回村庄可以休息",457,588,16,dim)
 	button(862,554,240,49,"前往目标   →",gold,true)
+
+func wisp(x,y,z):
+	var bend = sin(t*5+x*0.07)*z
+	box(x-4*z,y-3*z,8*z,5*z,"#1682ae")
+	box(x-3*z,y-5*z,6*z,8*z,"#28d4db")
+	box(x-2*z+bend,y-7*z,3*z,4*z,mint)
+	box(x+bend,y-9*z,2*z,4*z,mint)
+	box(x-2*z,y-2*z,4*z,5*z,mint)
+	box(x-z,y-3*z,2*z,5*z,cream)
+
+func tracks(x,y,z):
+	for i in range(4):
+		var u = x+i*13*z
+		var v = y+i%2*5*z
+		box(u,v,3*z,5*z,"#582f36")
+		box(u+4*z,v,3*z,5*z,"#582f36")
+
+func water():
+	box(687,346,295,62,"#1a395a")
+	for j in range(16):
+		var drift = sin(j*1.7+t*3)*6
+		var row = idol[j]
+		for i in range(len(row)):
+			if row[i] != ".":
+				var tint = "#42557c"
+				if row[i] == "g":
+					tint = "#c78a73"
+				if row[i] == "m":
+					tint = mint
+				box(740+drift+i*10,347+j*4,10,3,tint)
+	for j in range(9):
+		box(690+(j*53)%212+11*sin(j+t*2),348+j*7,58,2,"#77a6bd")
 
 func flames(x,y,n,c):
 	# The reflected flame grows below the bronze cup.
@@ -532,8 +760,11 @@ func flames(x,y,n,c):
 		var fx = x+4*sin(t*3+i)
 		var fy = y+side*(21+i*22)
 		dot(fx,fy,13,ink)
-		dot(fx,fy,10,c)
-		star(fx,fy+side*3,7,cream)
+		if c == mint:
+			wisp(fx,fy+3,2)
+		else:
+			star(fx,fy,11,c)
+			dot(fx,fy,4,cream)
 	if n == 0:
 		star(x,y-8,4,dim)
 
@@ -541,7 +772,11 @@ func combat():
 	sky()
 	panel(25,18,318,82)
 	txt(titles[enemy],45,54,25,cream)
-	var mood = ["獠牙刮擦着地面","风吹不动它的灯","两盏灯在风中摇晃"][enemy]
+	var family = ["走兽","亡灵","神灵"][enemy]
+	var hue = [red,mint,gold][enemy]
+	box(241,31,82,32,"#263350")
+	txt(family,282,54,17,hue,true)
+	var mood = ["泥地里有新鲜的蹄印","桥上没有脚印，只有冷火","两盏灯，还有水底的倒影"][enemy]
 	if phase == 1:
 		mood = "水面泛起一圈涟漪"
 	if turn % 3 == 0:
@@ -549,26 +784,47 @@ func combat():
 	txt(mood,45,83,16,gold)
 	var offset = 0
 	if lock > 0:
-		offset = 10*sin(lock*48)
+		offset = 0
+		if lock < 0.21:
+			offset = 28*sin(lock*14)
 	sprite(hero,207,360,8)
 	var fly = 6*sin(t*2)
 	if enemy == 0:
+		box(663,357,409,10,"#956456")
+		tracks(858,375,3)
+		for j in range(12):
+			box(734+j*22,351+sin(j)*3,18,7,ink)
+			if offset > 1:
+				box(894+j*13,353-offset*(1+sin(j)),9,6,"#df9b62")
 		sprite(pig,845+offset,361,11)
 		box(745,195,200,9,ink)
 		box(745,195,max(0,ex*4),9,red)
 	elif enemy == 1:
-		sprite(soul,825+offset,332+fly,11)
-		flames(990,240,ey,mint)
+		for i in range(7):
+			box(678+i*64,352,61,12,"#865362")
+			box(678+i*64,352,58,3,"#e2946e")
+			box(680+i*64,364,9,36,"#68344a")
+		if shot[1] == 0:
+			offset = 0
+		sprite(soul,825+offset,321+fly,11)
+		for i in range(9):
+			box(811+102*cos(t+i*4),225+88*sin(t+i*4),5,5,mint)
+		flames(1000,241,ey,mint)
+		if lock > 0 and before[1] > ey and lock < 0.25:
+			wisp(998,243+390*(0.25-lock),2)
 		for i in range(6):
 			box(735+i*21+sin(t*4+i)*5,359+i%3*3,18,6,"#17152d")
+		for i in range(min(8,scars)):
+			line(724+i*25,368,704+i*25,391,7,"#080c1d")
 	else:
 		dot(827,223+fly,113,"#a67574")
 		dot(827,223+fly,109,"#503f6d")
 		sprite(idol,827+offset,322+fly,10)
-		flames(652,171,ex,gold)
-		flames(1000,171,ey,mint)
-	for i in range(12):
-		star(825+110*cos(t+i*3.2),235+101*sin(t+i*3.2),3+2*sin(t*2+i),gold)
+		water()
+		flames(652,198,ex,gold)
+		flames(1000,198,ey,mint)
+		for i in range(12):
+			star(825+110*cos(t+i*3.2),235+101*sin(t+i*3.2),3+2*sin(t*2+i),gold)
 	if lock > 0:
 		var f = 1-lock/0.65
 		for i in range(8):
@@ -578,10 +834,13 @@ func combat():
 				var color = gold
 				if shot[0] < 0:
 					color = violet
-				star(253+progress*570,265-arc*shot[0]*2,3+abs(shot[0])*0.3,color)
+				var reach = 570
+				if enemy == 1:
+					reach = 850
+				star(253+progress*reach,265-arc*shot[0]*2,3+abs(shot[0])*0.3,color)
 			if shot[1] != 0:
 				star(253+progress*570,265-arc*(105+shot[1]),3+abs(shot[1])*0.3,mint)
-		if f > 0.8:
+		if f > 0.8 and (enemy != 1 or shot[1] != 0):
 			star(820,245,35,cream)
 	txt("生命  "+str(hp)+" / 100",40,399,19,cream)
 	box(196,385,220,12,"#14192e")
@@ -607,18 +866,18 @@ func combat():
 	if stage >= 5:
 		second = "Ⅱ    "+crystals[b]
 	button(312,480,272,49,second,cb,false)
-	for i in range(4):
+	for i in range(int(576/chip_width())):
 		var label = crystals[i]
 		var color = colors[i]
 		if (i == 2 and stage < 2) or (i == 3 and stage < 4):
 			label = "未发现"
 			color = "#667593"
-		button(32+i*144,552,136,54,str(i)+"  "+label,color,false)
+		button(32+i*chip_width(),552,chip_width()-8,54,str(i)+"  "+label,color,false)
 	var prompt = "杖头  ·  "+crystals[a]
 	if stage >= 5:
 		prompt += "   /   "+crystals[b]
 	if stage == 3:
-		prompt = "旧观星台的窗户亮了。"
+		prompt = "旧观星台的窗户亮了。可以先撤离。"
 	txt(prompt,650,515,19,mint)
 	button(650,552,149,54,"挥杖",gold,true)
 	button(807,552,149,54,"守护",mint,false)
@@ -629,8 +888,12 @@ func combat():
 func study():
 	sky()
 	panel(32,32,352,108)
-	txt("旧观星台   /   试灯",55,73,24,gold)
-	txt("风停了。四面的灯都还在。",55,113,17,cream)
+	if place == 7:
+		txt("渡船工坊   /   修灯",55,73,24,gold)
+		txt("船头在东，桅顶在北。各要一芯。",55,113,17,cream)
+	else:
+		txt("旧观星台   /   试灯",55,73,24,gold)
+		txt("风停了。四面的灯都还在。",55,113,17,cream)
 	var glow = power()
 	for i in range(4):
 		var value = [glow[0],glow[1],-glow[0],-glow[1]][i]
@@ -640,6 +903,7 @@ func study():
 		box(x-35,y,70,9,"#714451")
 		box(x-28,y+9,56,7,"#432949")
 		box(x-42,y-4,84,5,gold)
+		txt(["东","北","西","南"][i],x+62,y,18,cream,true)
 		if value > 0:
 			line(580,222,x,y-22,2,tone)
 			for j in range(int(value/10)):
@@ -647,7 +911,10 @@ func study():
 				dot(x,y-18-j*22,4,cream)
 	sprite(hero,580,265,4)
 	box(0,410,1152,238,ink)
-	txt("你把杖尖抵在旧灯芯上。",32,450,20,cream)
+	if elapsed > 0:
+		txt(notice,32,450,19,gold)
+	else:
+		txt("你把杖尖抵在旧灯芯上。",32,450,20,cream)
 	var left = gold
 	var right = dim
 	if slot == 1:
@@ -658,14 +925,68 @@ func study():
 	if stage == 5:
 		other = "Ⅱ    "+crystals[b]
 	button(312,480,272,49,other,right,false)
-	for i in range(4):
-		button(32+i*144,552,136,54,str(i)+"  "+crystals[i],colors[i],false)
-	txt("随意更换晶石，试灯不消耗魔力。",680,514,18,dim)
-	button(680,552,408,54,"收起法杖，离开观星台",gold,true)
+	for i in range(int(576/chip_width())):
+		button(32+i*chip_width(),552,chip_width()-8,54,str(i)+"  "+crystals[i],colors[i],false)
+	if place == 7:
+		button(680,480,408,49,"试着点亮船灯",mint,false)
+	else:
+		txt("换好晶石可带入下场战斗。试灯免费。",680,514,18,dim)
+	button(680,552,408,54,"收起法杖，返回地图",gold,true)
+
+func leaf(idx,x):
+	box(x,129,357,351,"#f3e1b6")
+	box(x+8,137,341,335,"#fff0ce")
+	if idx < 0 or not known[idx]:
+		txt("留一页给下一条线索",x+178,278,19,"#796448",true)
+		txt("固定左页，再从目录选择另一篇。",x+178,317,15,"#796448",true)
+		return
+	txt(sources[idx],x+22,178,16,"#855032")
+	txt(entries[idx],x+22,224,25,ink)
+	box(x+22,244,310,2,"#cfa873")
+	var rows = texts[idx].split("|")
+	for i in range(len(rows)):
+		txt(rows[i],x+22,286+36*i,16,"#383147")
+	star(x+180,448,9,"#b87d43")
+
+func journal():
+	box(0,0,1152,648,"#12172d")
+	panel(20,20,1112,604)
+	txt("旅途见闻   "+str(count_notes())+" / 10",51,86,27,gold)
+	txt("将两份记录并排，看看他们见过什么。",374,84,17,dim)
+	button(952,47,152,51,"合上  J",mint,false)
+	for i in range(10):
+		var label = "未记录"
+		var tone = "#75829d"
+		if known[i]:
+			label = entries[i]
+			tone = cream
+		if i == page:
+			box(45,128+44*i,278,42,"#334261")
+			tone = gold
+		txt(str(i+1)+"    "+label,65,157+44*i,17,tone)
+	if pin < 0:
+		leaf(page,362)
+		leaf(-1,733)
+		button(362,504,357,49,"固定这页",gold,false)
+	else:
+		leaf(pin,362)
+		if pin == page:
+			leaf(-1,733)
+		else:
+			leaf(page,733)
+		button(362,504,357,49,"取消固定",gold,false)
+	txt("地点、对话和遗物会留下记录。战斗中翻阅不消耗回合。",362,593,16,dim)
 
 func paint():
+	if mode == "book":
+		journal()
+		return
 	if mode == "fight":
 		combat()
+		if lead >= 0 and lock <= 0:
+			panel(39,302,1072,60)
+			txt(problem,59,340,19,cream)
+			button(842,310,248,42,"去"+names[lead]+"看看",gold,true)
 	elif mode == "study":
 		study()
 	elif mode == "end":
@@ -678,7 +999,7 @@ func paint():
 		txt("“人们以为灯火熄灭了。",576,313,22,dim,true)
 		txt("其实，它只是转向了我们看不见的方向。”",576,352,22,dim,true)
 		txt("东边的灯，北边的星，西边的影，南边的海。",576,421,24,mint,true)
-		txt("第一章完成     ·     水晶 3 / 3     ·     手札 1 / 1",576,477,18,cream,true)
+		txt("第一章完成     ·     旅途见闻  "+str(count_notes())+" / 10",576,477,18,cream,true)
 		button(435,519,282,51,"重新踏上旅途",gold,true)
 	else:
 		world()
@@ -689,4 +1010,8 @@ func paint():
 			var lines = story.split("|")
 			for i in range(len(lines)):
 				txt(lines[i],135,448+i*38,21,cream)
-			txt("点击继续    ▸",879,574,18,mint)
+			txt("点击继续    >",879,581,18,mint)
+			if known[page] and place != 0:
+				txt("见闻   /   "+entries[page],135,583,14,gold)
+	if mode != "talk":
+		button(969,10,164,41,"见闻  "+str(count_notes())+"   J",mint,false)
