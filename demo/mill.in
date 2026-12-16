@@ -14,21 +14,38 @@ function dot(x,y,r,c){ctx.beginPath();ctx.fillStyle=c;ctx.arc(x,y,r,0,Math.PI*2)
 function line(x,y,u,v,w,c){ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()}
 function txt(s,x,y,size,c,center=false){ctx.font='600 '+size+'px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';ctx.fillStyle=c;ctx.textAlign=center?'center':'left';ctx.fillText(s,round(x),round(y))}
 /*CHAPTER*/
-let audio;
+let audio,until=0,sampleIndex=0;
+function soundscape(){
+ if(!audio || audio.state!=='running') return;
+ until=Math.max(until,audio.currentTime+.006);
+ while(until<audio.currentTime+.13){
+   const buf=audio.createBuffer(1,960,12000),samples=buf.getChannelData(0);
+   for(let i=0;i<samples.length;i++)samples[i]=ambience(sampleIndex++/12000);
+   const src=audio.createBufferSource();src.buffer=buf;src.connect(audio.destination);src.start(until);
+   until+=buf.duration;
+ }
+}
 function chime(){
  try{
+ if(muted)return;
  audio??=new AudioContext();
  if(audio.state==='suspended')audio.resume();
+ soundscape();
  const now=audio.currentTime;
- const notes=lock>0?[330,440,660]:mode==='end'?[392,494,587,784]:mode==='talk'?[523,659]:[440+slot*110];
+ const notes=mode==="gear"&&snap>0?[880,1320]:lock>0?[330,440,660]:mode==='end'?[392,494,587,784]:mode==='talk'?[523,659]:mode==='gear'?[440+slot*110]:[230];
  notes.forEach((n,i)=>{const o=audio.createOscillator(),g=audio.createGain(),u=now+i*.09;
- o.frequency.value=n;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.045,u);
+ o.frequency.value=n;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.025,u);
  g.gain.exponentialRampToValueAtTime(.0001,u+.42);o.start(u);o.stop(u+.44)});
  }catch{}
 }
-canvas.onpointerdown=e=>{e.preventDefault();const r=canvas.getBoundingClientRect();tap((e.clientX-r.left)*1152/r.width,(e.clientY-r.top)*648/r.height);chime()};
-onkeydown=e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key===' '?'space':e.key.toLowerCase();if(['space','enter','b','e','escape'].includes(k)){e.preventDefault();key(k);chime()}};
-let last=performance.now();const keys=new Set();addEventListener("keydown",e=>keys.add(e.key.toLowerCase()));addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));addEventListener("blur",()=>keys.clear());const down=(a,b)=>Number(keys.has(a)||keys.has(b));
-function draw(now){move_axis(down("d","arrowright")-down("a","arrowleft"),down("s","arrowdown")-down("w","arrowup"),min(.05,(now-last)/1000));tick(min(.05,(now-last)/1000));last=now;paint();requestAnimationFrame(draw)}
+function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*1152/r.width,(e.clientY-r.top)*648/r.height]}
+let pointer=null;
+canvas.onpointerdown=e=>{if(pointer!==null || e.button!==0)return;e.preventDefault();pointer=e.pointerId;canvas.setPointerCapture(pointer);press_at(...point(e));chime()};
+canvas.onpointermove=e=>{if(e.pointerId===pointer)move_hand(...point(e))};
+canvas.onpointerup=e=>{if(e.pointerId!==pointer)return;release_at(...point(e));pointer=null;if(snap>0)chime()};
+canvas.onpointercancel=()=>{loose();pointer=null};
+onkeydown=e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key===' '?'space':e.key.toLowerCase();if(['space','enter','b','e','m','f8','escape'].includes(k)){e.preventDefault();key(k);chime()}};
+let last=performance.now();const keys=new Set();addEventListener("keydown",e=>(keys.add(e.key.toLowerCase()),audio||chime()));addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));addEventListener("blur",()=>keys.clear());const down=(a,b)=>Number(keys.has(a)||keys.has(b));
+function draw(now){move_axis(down("d","arrowright")-down("a","arrowleft"),down("s","arrowdown")-down("w","arrowup"),min(.05,(now-last)/1000));tick(min(.05,(now-last)/1000));last=now;paint();soundscape();requestAnimationFrame(draw)}
 requestAnimationFrame(draw);
 </script></html>

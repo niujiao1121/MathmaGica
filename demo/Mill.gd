@@ -2,11 +2,44 @@ extends Node2D
 
 var font = SystemFont.new()
 
+var output
+var playback
+var sample_id = 0
+
 func _ready():
+	if DisplayServer.get_name() != "headless":
+		start_sound()
 	font.font_names = PackedStringArray(["Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "WenQuanYi Micro Hei", "Arial"])
 	font.font_weight = 600
 
+func start_sound():
+	output = AudioStreamPlayer.new()
+	var stream = AudioStreamGenerator.new()
+	stream.mix_rate = 12000
+	stream.buffer_length = 0.16
+	output.stream = stream
+	add_child(output)
+	output.play()
+	playback = output.get_stream_playback()
+
+
+func _exit_tree():
+	if output:
+		output.stop()
+		playback = null
+		output.stream = null
+
 func _process(delta):
+	if playback:
+		var count = playback.get_frames_available()
+		var block = PackedVector2Array()
+		block.resize(count)
+		for j in range(count):
+			var sample = ambience(sample_id / 12000.0)
+			block[j] = Vector2(sample,sample)
+			sample_id += 1
+		playback.push_buffer(block)
+
 	move_axis(Input.get_axis("ui_left","ui_right")+int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)), Input.get_axis("ui_up","ui_down")+int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)),min(delta,0.05))
 	tick(min(delta, 0.05))
 	queue_redraw()
@@ -15,8 +48,13 @@ func _draw():
 	paint()
 
 func _input(e):
-	if e is InputEventMouseButton and e.pressed and e.button_index == 1:
-		tap(e.position.x, e.position.y)
+	if e is InputEventMouseButton and e.button_index == 1:
+		if e.pressed:
+			press_at(e.position.x,e.position.y)
+		else:
+			release_at(e.position.x,e.position.y)
+	if e is InputEventMouseMotion:
+		move_hand(e.position.x,e.position.y)
 	if e is InputEventKey and e.pressed and not e.echo:
 		key(OS.get_keycode_string(e.keycode).to_lower())
 
@@ -170,13 +208,33 @@ var tasks = ["问问磨坊主有什么活","赶走麦田里的野猪","回磨坊
 var coins = 6
 var hp = 90
 var potions = 1
-var a = 1
+var a = 0
 var b = 0
 var slot = 0
+var hand = 0
+var from_socket = -1
+var down_x = -1.0
+var down_y = -1.0
+var hx = 0.0
+var hy = 0.0
+var dragging = false
+var dirty = false
+var snap = 0.0
+var probe = 0.0
+var test_text = ""
+var kit_text = ""
+var stone_shadow = ["#3d3343","#9ca6bb","#d17224","#5c427f","#138970"]
+var new_wand = false
 var inv = [2,1,0,0,0]
 var stones = ["空孔","雪盐","蜜珀","夜石","青苔晶"]
 var hues = [dim,cream,gold,violet,mint]
 var lore = ["取下晶石","攻击力 +10","攻击力翻倍","驱散亡灵","治疗伤口"]
+var muted = false
+var bread = false
+var dawn = false
+var wind = 0.0
+var murmur = 0.0
+var seed_value = 137
 var ambush = true
 var chest = false
 var topic = ""
@@ -205,6 +263,34 @@ var repeat_test = false
 var clinic = false
 var actor = ["....hhhhh....","...hoooooh...","..hhooooohh..","..hsssssssh..","..hsksssksh..","...sssssss...","..ggwwwwwgg..",".gggwwwwwggg.",".ghgwwwwwghg.",".ssgggggggss.","...bbbbbbb...","...bb...bb...","..hhh...hhh.."]
 var dog = ["h.....h........","hh...hh........","hooohoh......o.","osoooso.....oo.","okosoko....oo..","osskssoooooo...","..rrrrsssoooo..","..oossssooooh..","..os....so..h..","..ww....ww..w.."]
+
+# A common mono synthesizer, sampled at 12 kHz. Gain follows distance.
+func ambience(z):
+	if muted:
+		return 0.0
+	seed_value = (seed_value*16807)%2147483647
+	var noise = seed_value/1073741824.0-1.0
+	wind += 0.025*(noise-wind)
+	murmur += 0.22*(noise-murmur)
+	var wet = max(0.0,1.0-abs(px-718)/316.0)
+	var mill_gain = max(0.0,1.0-(abs(px-162)+abs(py-238))/290.0)
+	var sound = wind*(0.09+0.035*sin(z*1.9))
+	if mode == "end" or mode == "patient":
+		wet = 1.0
+		mill_gain = 0.0
+	if mode == "fight":
+		return wind*0.12+0.018*sin(691.15*z)*(1+sin(z*4))+0.009*sin(z*1036.7)
+	sound += wet*murmur*(0.078+0.02*sin(z*3.1)+0.015*sin(z*6.5))
+	var cycle = z*0.83-int(z*0.83)
+	var spindle = max(0.0,1.0-cycle*6)
+	sound += mill_gain*spindle*(sin(z*541)*0.058+noise*0.018)
+	sound += mill_gain*0.014*sin(z*1440+5*sin(z*18))*max(0.0,sin(6.283*cycle))
+	if walking and mode == "map":
+		var foot = z*3.2-int(z*3.2)
+		sound += max(0.0,1-foot*6)*murmur*0.062
+	if stage >= 5 and not dawn:
+		sound += 0.006*sin(23870*z)*max(0.0,sin(z*25))*max(0.0,sin(z*1.6))
+	return sound
 
 func log_event(s):
 	records.append(str(int(t))+"s   "+s)
@@ -238,27 +324,134 @@ func health(current,limit,amount):
 	return min(limit,max(0,current-amount))
 
 func gear():
+	if a == 0 and b == 0:
+		return "白蜡木杖"
+	if a == 0:
+		return stones[b]
 	if b == 0:
 		return stones[a]
 	return stones[a]+"  ·  "+stones[b]
 
-func equip(i):
-	if stage < 3:
-		slot = 0
-	var other = a
-	if slot == 0:
-		other = b
-	if i != 0 and inv[i] <= int(other == i):
-		hint("包里没有多余的"+stones[i]+"。")
-		return
-	if slot == 0:
-		a = i
-	else:
-		b = i
-	if stage >= 3:
-		slot = 1-slot
-	info = ""
+func available(i):
+	return inv[i]-int(a == i)-int(b == i)
+
+func loose():
+	hand = 0
+	from_socket = -1
+	down_x = -1.0
+	dragging = false
+
+func workbench():
+	prev = mode
+	mode = "gear"
 	timer = 0
+	probe = 0
+	snap = 0
+	dirty = false
+	kit_text = "拖入铜座，或先点晶石，再点铜座。"
+	if new_wand:
+		kit_text = "把新拿到的雪盐嵌进铜座，再试光。"
+		new_wand = false
+	loose()
+
+func rack_at(x,y):
+	if y >= 349 and y < 508 and x >= 92 and x < 1060:
+		return 1+int((x-92)/242)
+	return 0
+
+func socket_at(x,y):
+	if abs(y-208) <= 72:
+		if abs(x-422) < 78:
+			return 0
+		if abs(x-651) < 78 and stage >= 3:
+			return 1
+	return -1
+
+func drop(x,y):
+	var idx = socket_at(x,y)
+	if idx >= 0:
+		var old = [a,b][idx]
+		if from_socket == 0:
+			a = old
+		if from_socket == 1:
+			b = old
+		if idx == 0:
+			a = hand
+		else:
+			b = hand
+		slot = idx
+		kit_text = "咔哒。"+stones[hand]+"嵌进了铜座。"
+		snap = 0.4
+		dirty = true
+		probe = 0
+	elif rack_at(x,y) > 0 and from_socket >= 0:
+		if from_socket == 0:
+			a = 0
+		else:
+			b = 0
+		kit_text = stones[hand]+"已放回匣中。"
+		probe = 0
+		dirty = true
+	else:
+		kit_text = "晶石还在原处。可以拿起再试。"
+	loose()
+
+func press_at(x,y):
+	if mode != "gear":
+		tap(x,y)
+		return
+	if hand != 0:
+		drop(x,y)
+		return
+	var gem = rack_at(x,y)
+	var idx = socket_at(x,y)
+	if gem > 0:
+		if available(gem) < 1:
+			kit_text = "匣中没有多余的"+stones[gem]+"。"
+			return
+		hand = gem
+	elif idx >= 0:
+		hand = [a,b][idx]
+		if hand == 0:
+			kit_text = "先从匣中拿一枚晶石。"
+			return
+		from_socket = idx
+	elif y > 532 and x >= 791:
+		toggle()
+		return
+	elif (y > 530 and x < 361) or (x > 795 and y < 295):
+		var ray = power()
+		log_event("试光   "+gear())
+		probe = 2.3
+		test_text = "灯芯发出暖光。"
+		if ray[0] < 0:
+			test_text = "枯萎的灯藤生出了新叶。"
+		elif ray[1] > 0:
+			test_text = "灯上浮起一团冷火。"
+		kit_text = test_text
+		return
+	else:
+		return
+	down_x = x
+	down_y = y
+	hx = x
+	hy = y
+	kit_text = "拿着"+stones[hand]+"。点铜座嵌入，点晶匣放回。"
+
+func move_hand(x,y):
+	if hand > 0 and down_x >= 0:
+		hx = x
+		hy = y
+		if abs(x-down_x)+abs(y-down_y) > 9:
+			dragging = true
+
+func release_at(x,y):
+	if mode == "gear" and hand > 0 and down_x >= 0:
+		move_hand(x,y)
+		if dragging:
+			drop(x,y)
+		else:
+			down_x = -1.0
 
 func near():
 	var idx = -1
@@ -309,6 +502,8 @@ func goto_point(x,y,i):
 func tick(dt):
 	t += dt
 	timer -= dt
+	snap -= dt
+	probe -= dt
 	if lock > 0:
 		lock -= dt
 		if lock <= 0:
@@ -348,16 +543,22 @@ func visit(i):
 	if i == 0:
 		if stage == 0:
 			stage = 1
-			talk("磨坊主  ·  一袋新麦","有头野猪钻进了麦田，再这么下去今晚就没面包了。|帮我把它赶走吧，二十四枚银币。|看它低头刨土，你就先护住自己。")
+			talk("磨坊主  ·  一袋新麦","船家托我留两只面包。一只归他，一只归他家的小麦。|野猪堵着麦田，帮我赶走它吧。二十四枚银币。|我送你一颗雪盐。自己装在杖上吧。它刨土时，记得守护。","gear")
+			new_wand = true
 		elif stage == 2:
 			coins += 24
 			stage = 3
 			inv[1] = 2
-			a = 1
-			b = 1
-			talk("工钱到账   +24 银币   ·   双孔杖","这是说好的工钱，再搭一根旧杖。两个孔都装了雪盐。|你要赶末班船？桥上闹鬼，去商行领块夜石吧。|我替你付过钱了。")
+			new_wand = true
+			talk("工钱到账   +24 银币   ·   双孔杖","这是说好的工钱，再搭一根旧杖。多一枚雪盐，也送你了。|你要赶末班船？桥上闹鬼，去商行领块夜石吧。|我替你付过钱了。","gear")
+		elif stage >= 5 and not bread:
+			bread = true
+			log_event("捎上面包")
+			talk("磨坊主   ·   刚出炉的面包","这两只帮我带给船家，行吗？|小的那只没放盐。它闻着香味，老远就会跑来接你。")
+		elif bread:
+			talk("磨坊主","把纸袋口敞着，热气捂久了，皮就不脆了。")
 		else:
-			talk("磨坊主","麦子要赶在落日之前磨完。|旅店的炖汤还热着，累了就去坐坐。")
+			talk("磨坊主","旅店的炖汤还热着，累了就去坐坐。")
 	elif i == 1:
 		if stage == 1:
 			battle(0)
@@ -371,9 +572,7 @@ func visit(i):
 		elif stage == 3:
 			stage = 4
 			inv[3] = 1
-			a = 3
-			b = 0
-			talk("商人阿榴   ·   夜石已装好","赶鬼的夜石，三枚一块。磨坊主替你买了。|我装在左孔了，右孔还空着。两孔镶同种石头也行。|过桥前要不要再添点东西？","shop")
+			talk("商人阿榴   ·   领到夜石","赶鬼的夜石，三枚一块。磨坊主替你买了。|我只卖石头。旧晶石拿下来放回匣里，就能装新的。|过桥前要不要再添点东西？","shop")
 		else:
 			mode = "shop"
 	elif i == 3:
@@ -398,7 +597,12 @@ func visit(i):
 			talk("渡口","船在，摆渡人却没回来。|远处的河神祠传来急促的铃声。")
 	elif i == 6:
 		hp = 90
-		talk("鹿角旅店   ·   体力已恢复","这碗汤算磨坊主账上。|药铺的一粒青苔晶就敢卖四十银币。|听说以前的行脚医生，背个装碎石的小袋子就敢出门。")
+		if stage >= 5 and not bread:
+			talk("鹿角旅店   ·   体力已恢复","磨坊那边刚捎来口信。船家的面包出炉了，想请你顺路带去。|汤喝完再走，不差这一会儿。")
+		elif experiment:
+			talk("鹿角旅店   ·   体力已恢复","你说那道光止了血？我小时候见过一回。|那位医生手上连一颗青苔晶都没有。")
+		else:
+			talk("鹿角旅店   ·   体力已恢复","往年到了这个点，小麦准在灶台底下等骨头。|今儿一直没见它。")
 	elif i == 7:
 		log_event("拜访猎人")
 		if stage >= 5:
@@ -449,7 +653,7 @@ func battle(i):
 	info = ["它把麦筐拱翻了。","夜石能驱散这些游魂。","黑雾缠住了摆渡人。杖光会同时扫过两者。"][i]
 
 	if stage == 3:
-		info = "野猪又在拱商行的货箱！新杖上嵌了两粒雪盐。"
+		info = "野猪又在拱商行的货箱！试试你的新杖。"
 
 func attack():
 	if lock > 0:
@@ -512,10 +716,13 @@ func resolve():
 			talk("桥边小憩   ·   生命已恢复   ·   银币 +6",parcel+"|桥对面传来一声呼救，河神祠上空的黑雾比这里浓得多。|可以先调整法杖，再赶过去。")
 		else:
 			stage = 6
-			talk("摆渡人   ·   归途","谢谢……我能走。快回渡口吧。|小麦为了护着我，腿给咬伤了。|它平时跑得比谁都快，今天却一直趴在码头。")
+			var thanks = "谢谢……我能走。快回渡口吧。"
+			if experiment:
+				thanks = "刚才那阵凉意过去，伤口就合上了。你也是个大夫？"
+			talk("摆渡人   ·   归途",thanks+"|小麦为了护着我，腿给咬伤了。|它平时跑得比谁都快，今天却一直趴在码头。")
 		return
 	if enemy > 0 and dealt == 0 and healed == 0 and turn >= 2:
-		info = "商人说过，单独一块夜石就能驱鬼。可从法杖里取下多余的晶石。"
+		info = "一块夜石就能驱鬼。点杖上的晶石，再点匣子就能卸下。"
 	hp -= threat()
 	turn += 1
 	if hp <= 0:
@@ -560,25 +767,35 @@ func treat(i):
 		coins -= 18
 		outcome = "船医替小麦包扎，你们赶上了船。"
 	else:
+		dawn = true
 		outcome = "你陪小麦守了一夜，坐上了清晨的船。"
 	if outcome != "":
+		pup = max(30,pup)
 		stage = 7
 		talk("摆渡人","小麦试探着踩了踩跳板，忽然朝船头跑去。|"+outcome+"|点一下渡船，就出发吧。")
 
+func continue_story():
+	if resume == "gear":
+		mode = "map"
+		workbench()
+	else:
+		mode = resume
+
 func toggle():
 	if mode == "gear":
-		log_event("装配   "+gear())
+		if hand > 0:
+			loose()
+			kit_text = "晶石放回原处。"
+			return
+		log_event("扣紧铜箍   "+gear())
+		dirty = false
+		probe = 0
 		mode = prev
 		timer = 0
 		if mode == "patient":
 			info = "小麦抬起头，轻轻嗅了嗅杖尖。"
 	elif mode == "map" or mode == "fight" or mode == "patient":
-		prev = mode
-		mode = "gear"
-		slot = 0
-		if stage >= 3 and a != 0 and b == 0:
-			slot = 1
-		timer = 0
+		workbench()
 
 func stop_walk():
 	pending = -1
@@ -587,6 +804,12 @@ func stop_walk():
 
 func key(k):
 	if lock > 0:
+		return
+	if k == "m":
+		muted = not muted
+		return
+	if k == "f8" and mode == "end":
+		mode = "report"
 		return
 	if k == "b":
 		toggle()
@@ -599,7 +822,7 @@ func key(k):
 			mode = "end"
 	elif k == "space" or k == "enter" or k == "e":
 		if mode == "talk":
-			mode = resume
+			continue_story()
 		elif mode == "map":
 			var i = near()
 			if i >= 0:
@@ -616,8 +839,11 @@ func tap(x,y):
 	if lock > 0:
 		return
 	if mode == "talk":
-		mode = resume
+		continue_story()
 	elif mode == "map":
+		if x < 200 and y < 66:
+			muted = not muted
+			return
 		if x > 960 and y < 66:
 			stop_walk()
 			toggle()
@@ -636,17 +862,14 @@ func tap(x,y):
 		if y > 510:
 			mode = "map"
 			timer = 0
+			if stage == 4 and a != 3 and b != 3:
+				workbench()
+				kit_text = "领到的夜石在匣里。装好后试试灯藤。"
 		elif y >= 167 and y < 497 and x >= 758 and x < 975:
 			buy(int((y-167)/66))
 	elif mode == "gear":
-		if y >= 149 and y < 228 and x >= 200 and x < 950:
-			slot = 0
-			if x >= 576 and stage >= 3:
-				slot = 1
-		elif y >= 266 and y < 414 and x >= 156 and x < 996:
-			equip(int((x-156)/168))
-		elif y > 500:
-			toggle()
+		press_at(x,y)
+		release_at(x,y)
 	elif mode == "fight" and y >= 531 and y < 618:
 		if x < 253:
 			attack()
@@ -689,11 +912,8 @@ func tap(x,y):
 				info = "干枯的叶尖又冒出了新芽。"
 			if leaf[0] > 0:
 				info = "叶边焦了一小块。"
-	elif mode == "end" and y > 475 and y < 580:
-		if x < 577:
-			mode = "report"
-		else:
-			restart()
+	elif mode == "end" and y > 548 and x > 819:
+		restart()
 	elif mode == "report":
 		mode = "end"
 
@@ -705,11 +925,14 @@ func restart():
 	coins = 6
 	hp = 90
 	potions = 1
-	a = 1
+	a = 0
 	b = 0
 	slot = 0
+	loose()
 	inv = [2,1,0,0,0]
 	ambush = true
+	dawn = false
+	bread = false
 	chest = false
 	pup = 10
 	first_change = ""
@@ -780,8 +1003,11 @@ func river():
 		for i in range(8):
 			box(614+i*29,y-10,9,22,"#743f38")
 			box(614+i*29,y-10,9,5,"#ffcb81")
+	var wheat = 8
+	if stage >= 2:
+		wheat = 3
 	for i in range(7):
-		for j in range(8):
+		for j in range(wheat):
 			var x = 431+i*20
 			var y = 343+j*14
 			line(x,y,x+sin(t+i)*3,y-16,3,"#986040")
@@ -810,11 +1036,54 @@ func river():
 	box(704,353,5,83,"#532f42")
 	for i in range(12):
 		box(710,355+i*5,4+i*4,5,cream)
-	sprite(dog,907,453,4)
+	if stage < 7:
+		sprite(dog,907,453,4)
+	else:
+		sprite(dog,779,446+sin(t*8)*3,4)
+	if stage >= 6:
+		sprite(actor,852,449,5)
+	else:
+		sprite(actor,211,227,4)
+	if stage >= 2:
+		for i in range(5):
+			var y = 96-(int(t*18)+i*14)%69
+			dot(185+8*sin(i+t),y,4+i,"#fff2cc77")
+		for i in range(3):
+			box(437+i*31,429,27,21,"#b87532")
+			box(437+i*31,429,27,5,gold)
+			box(448+i*31,429,3,21,"#6d443e")
+	if stage >= 5 and not bread:
+		for i in range(2):
+			dot(223+i*13,201,9,"#a25329")
+			box(217+i*13,195,12,6,gold)
+			box(222+i*13,195,2,6,cream)
+		star(232,178+sin(t*3)*3,9,gold)
 	if not chest:
 		box(282,374,39,28,"#774245")
 		box(285,377,33,11,gold)
 		box(297,387,8,9,cream)
+	if stage >= 4:
+		var shade = "#b646381d"
+		if stage >= 5:
+			shade = "#19204c66"
+		if dawn:
+			shade = "#ffd99433"
+		box(0,60,1152,478,shade)
+		for x in [133,190,332,388,111,167,621,810,862]:
+			var y = 195
+			if x == 332 or x == 388:
+				y = 181
+			if x == 111 or x == 167:
+				y = 424
+			if x > 600:
+				y = 249
+			if x == 862:
+				y = 394
+			dot(x,y,23+sin(t*4+x)*2,"#ffc64a2e")
+			dot(x,y,12,"#ffab4448")
+			star(x,y,6,gold)
+		for i in range(26):
+			star(65+i*40+9*sin(t+i),140+(i*83)%353+sin(t+i*3)*6,2+sin(t*2+i),gold)
 	for i in range(len(xs)):
 		if i != 8 or not chest:
 			var tone = cream
@@ -827,8 +1096,16 @@ func river():
 	if walking:
 		bob = 4*sin(t*17)
 	sprite(hero,px,py+bob,3)
+	if a != 0:
+		box(px+13,py+bob-36,5,6,hues[a])
+	if b != 0:
+		box(px+13,py+bob-43,5,6,hues[b])
 	box(0,0,1152,64,ink)
-	txt("风车渡",32,42,26,gold)
+	txt("风车渡",25,42,26,gold)
+	var audio_label = "声 M"
+	if muted:
+		audio_label = "静 M"
+	txt(audio_label,131,40,15,dim)
 	txt("生命  "+str(hp)+" / 90",220,40,18,cream)
 	txt("银币  "+str(coins),435,40,18,gold)
 	txt("药水  "+str(potions),595,40,18,mint)
@@ -855,46 +1132,114 @@ func panel_shop():
 		button(762,175+i*66,208,42,str([5,4,12,3,40][i])+" 银币   买入",gold,false)
 	button(757,521,218,46,"返回村子",mint,true)
 
+func jewel(i,x,y,z):
+	if i == 0:
+		return
+	var base = stone_shadow[i]
+	for j in range(11):
+		var w = 1+min(j,10-j)
+		box(x-w*z,y+(j-5)*z,w*z*2,z+1,base)
+		box(x-w*z,y+(j-5)*z,w*z,z+1,hues[i])
+	box(x-z,y-4*z,2*z,7*z,hues[i])
+	box(x-3*z,y-z,z*2,2*z,cream)
+	box(x-z,y-3*z,z,2*z,cream)
+
 func panel_gear():
-	panel(115,62,922,526)
-	txt("旅行法杖",160,120,29,cream)
-	txt("选杖孔，再点晶石。取下不消耗晶石。",547,117,17,dim)
+	box(0,0,1152,648,"#171324")
+	for i in range(16):
+		box(0,42*i,1152,39,["#392234","#402736","#422638"][i%3])
+		for j in range(6):
+			box((i*49+j*181)%1110,i*42+8+j*4,72,2,"#532e36")
+	panel(58,24,1036,291)
+	txt("白蜡木旅行杖",94,77,27,gold)
+	txt("提起晶石换位，或放回匣中。",747,75,17,dim)
+	box(132,205,704,35,"#070c1b")
+	box(128,192,715,30,"#945441")
+	box(128,194,715,7,"#dc9060")
+	box(128,213,715,6,"#6a3b38")
+	for i in range(14):
+		line(167+i*11,191,155+i*11,224,8,"#492835")
+	for x in [129,147,320,358,484,588,712,780,793]:
+		box(x,187,8,42,gold)
 	for i in range(2):
-		var c = dim
-		if i == slot:
-			c = gold
-		var n = stones[[a,b][i]]
-		if stage < 3 and i == 1:
-			n = "未开孔"
-		button(204+i*377,159,363,60,["左孔    ","右孔    "][i]+n,c,false)
-	for i in range(5):
-		var x = 156+i*168
-		var hue = hues[i]
-		if inv[i] == 0:
-			hue = "#778197"
-		box(x,266,157,145,"#24304c")
-		box(x,266,157,4,hue)
-		star(x+78,301,13,hue)
-		var n = stones[i]
-		if i > 0:
-			n += " ×"+str(inv[i])
-		txt(n,x+78,353,18,hue,true)
-		txt(lore[i],x+78,386,16,dim,true)
-	var p = power()
-	var label = "攻击力  "+str(p[0])
-	if p[1] != 0:
-		label = "驱灵  "+str(p[1])
-		if p[0] > 0:
-			label += "     攻击力  "+str(p[0])
-	elif p[0] < 0:
-		label = "杖尖泛起微光"
-	txt(label,187,473,23,mint)
-	txt("已装上的晶石也计入数量。",185,546,16,dim)
-	button(669,509,325,53,"确认装配    B",gold,true)
+		var x = 422+i*229
+		if i == 1 and stage < 3:
+			box(x-40,188,80,38,"#62352e")
+			for k in range(7):
+				box(x-40+k*12,188,4,38,"#d28856")
+		else:
+			dot(x,209,61,"#87432d")
+			dot(x,205,57,gold)
+			dot(x,205,50,"#493542")
+			dot(x,205,44,"#0c1427")
+			if hand > 0:
+				for j in range(8):
+					star(x+50*cos(t*2+j*0.785),205+50*sin(t*2+j*0.785),5,mint)
+			var item = [a,b][i]
+			if i != from_socket:
+				jewel(item,x,202,6)
+			if item == 0:
+				txt("空",x,213,20,dim,true)
+			else:
+				txt(stones[item],x,295,17,hues[item],true)
+			for side in [-1,1]:
+				box(x+side*36-6,194,12,26,gold)
+			if snap > 0 and slot == i:
+				star(x,185,45*snap,cream)
+	for j in [-1,1]:
+		line(808,207,856,207+j*49,13,gold)
+		line(856,207+j*49,901,207+j*46,9,gold)
+	dot(888,207,31,"#724963")
+	dot(888,207,23,"#d7b89b")
+	box(974,239,57,11,"#a4563f")
+	line(1003,238,1003,187,5,"#ad8456")
+	if probe > 0:
+		var ray = power()
+		var tone = gold
+		if ray[1] > 0:
+			tone = mint
+		if ray[0] < 0:
+			tone = "#99f391"
+		var reach = min(1.0,(2.3-probe)*1.6)
+		star(230+770*reach,204,16,tone)
+		if reach >= 1:
+			for j in range(int(abs(ray[0])/10)):
+				if ray[0] < 0:
+					dot(991+j*22,203-j*12,13,tone)
+				else:
+					star(973+j*19,166,9,gold)
+			for j in range(int(abs(ray[1])/10)):
+				wisp(985+j*22,125,2)
+	txt("灯藤",1003,285,16,dim,true)
+	panel(68,339,1016,176)
+	for i in range(1,5):
+		var x = 213+(i-1)*242
+		box(x-110,354,220,144,"#2a2942")
+		box(x-106,358,212,78,"#161c31")
+		var count = available(i)
+		if hand == i and from_socket < 0:
+			count -= 1
+		for j in range(count):
+			jewel(i,x+(2*j-count+1)*34,392,5)
+		if count == 0:
+			txt("—",x,406,24,dim,true)
+		txt(stones[i]+"   ×"+str(count),x,462,18,hues[i],true)
+		txt(lore[i],x,487,15,dim,true)
+	button(72,551,199,56,"试光",mint,false)
+	txt(kit_text,549,586,16,cream,true)
+	var close_label = "收起法杖"
+	if dirty:
+		close_label = "扣紧铜箍"
+	button(814,551,267,56,close_label,gold,true)
+	if hand > 0:
+		jewel(hand,hx,hy-20,7)
+		star(hx-25,hy-42,7,cream)
 
 func fight_view():
 	sky()
 	sprite(hero,179,356,8)
+	jewel(a,219,264,1.5)
+	jewel(b,219,244,1.5)
 	if enemy == 0:
 		tracks(806,370,3)
 		sprite(pig,831,360,11)
@@ -961,21 +1306,45 @@ func patient_view():
 	for i in range(5):
 		button([30,251,459,714,930][i],549,[206,190,240,200,192][i],62,["用法杖","换晶石","请船医  −18 银币","守夜照料","离开"][i],cream,false)
 
+func departure():
+	sky()
+	box(0,356,1152,292,"#173556")
+	for j in range(96):
+		box((j*113+int(t*11))%1152,365+(j*17)%283,15+j%67,3,"#275472")
+	for i in range(37):
+		box(551-2*i+22*sin(t*2+i),359+i*8,41+3*i,4,"#bc8369")
+	var y = 447+4*sin(t*2)
+	var x = 464+18*sin(t*0.4)
+	for j in range(8):
+		box(x+j*6,y+j*7,264-j*12,7,"#5d3741")
+	box(x,y,264,7,gold)
+	box(x+64,y-195,6,195,"#75423c")
+	for i in range(20):
+		box(x+72,y-189+i*6,5+i*6,6,cream)
+	sprite(actor,x+38,y,5)
+	sprite(hero,x+140,y,4)
+	sprite(dog,x+214,y+sin(t*4)*2,4)
+	star(x+64,y-195,10,gold)
+	if dawn:
+		box(0,0,1152,648,"#ffb96b29")
+	txt("风车渡的末班船",39,61,30,cream)
+	var close = "小麦蜷在船头，尾巴跟着船桨一下下敲着木板。"
+	if bread:
+		close = "纸袋窸窣一响，小麦马上坐直了。小的那只，果然是给它的。"
+	elif clinic:
+		close = "摆渡人把一枚夜石缝进了急救包。小麦的尾巴轻轻敲着船板。"
+	panel(30,534,1092,94)
+	txt(outcome,55,570,18,gold)
+	txt(close,55,604,19,cream)
+	button(856,556,237,49,"重新出发",gold,false)
+
 func paint():
 	if mode == "fight":
 		fight_view()
 	elif mode == "patient":
 		patient_view()
 	elif mode == "end":
-		sky()
-		panel(170,73,812,504)
-		star(576,136,21,gold)
-		txt("风车渡的末班船",576,215,42,cream,true)
-		txt(outcome,576,289,23,mint,true)
-		txt("小麦蜷在船头，尾巴跟着船桨一下下敲着木板。",576,347,19,cream,true)
-		txt("旅途结束     /     剩余 "+str(coins)+" 银币",576,422,18,dim,true)
-		button(229,494,317,54,"回看行程",mint,false)
-		button(601,494,319,54,"重新出发",gold,true)
+		departure()
 	elif mode == "report":
 		box(0,0,1152,648,ink)
 		txt("行程回顾",53,69,30,gold)

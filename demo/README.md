@@ -1,6 +1,6 @@
 # 风车渡的末班船
 
-当前默认场景为 Mill.tscn。根目录 MathmaGica-Mill.html 可离线运行。点击地点或使用方向键移动，E 互动，B 调整法杖。无存档、无联网记录。
+当前默认场景为 Mill.tscn。根目录 MathmaGica-Mill.html 可离线运行。点击地点或使用方向键移动，E 互动，B 展开或收起法杖，M 开关环境声。把晶石从匣中拖到铜座，或先点晶石再点铜座。把杖上的晶石拖回匣中可卸下，拖到另一个座可交换。试光后扣紧铜箍。无存档、无联网记录。
 
 开发者可阅读 [试玩观察说明](PLAYTEST.md)。在根目录执行 `godot --headless --script demo/mill_test.gd` 验证流程，`python3 demo/web.py` 构建网页版。
 
