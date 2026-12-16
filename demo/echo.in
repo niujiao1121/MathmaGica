@@ -13,6 +13,10 @@ function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(round(x),round(y),w,h)}
 function dot(x,y,r,c){ctx.beginPath();ctx.fillStyle=c;ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
 function line(x,y,u,v,w,c){ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()}
 function txt(s,x,y,size,c,center=false){ctx.font='600 '+size+'px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';ctx.fillStyle=c;ctx.textAlign=center?'center':'left';ctx.fillText(s,round(x),round(y))}
+const atlas=/*ASSET_DATA*/.map(data=>{
+ const bitmap=new Image();bitmap.src="data:image/webp;base64,"+data;return bitmap;
+});
+function pic(id,sx,sy,sw,sh,x,y,w,h){ctx.drawImage(atlas[id],sx,sy,sw,sh,round(x),round(y),w,h)}
 /*CHAPTER*/
 let audio,until=0,sampleIndex=0;
 function soundscape(){
@@ -31,6 +35,7 @@ function chime(){
  audio??=new AudioContext();
  if(audio.state==='suspended')audio.resume();
  soundscape();
+ if(mode==="bench"||mode==="map"||mode==="fight")return;
  const now=audio.currentTime;
  const notes=mode==="bench"&&snap>0?[880,1320]:mode==='reply'?[392,494,587,784]:mode==='talk'?[523,659]:mode==='bench'?[440+slot*110]:[230];
  notes.forEach((n,i)=>{const o=audio.createOscillator(),g=audio.createGain(),u=now+i*.09;
@@ -44,8 +49,11 @@ canvas.onpointerdown=e=>{if(pointer!==null || e.button!==0)return;e.preventDefau
 canvas.onpointermove=e=>{if(e.pointerId===pointer)move_hand(...point(e))};
 canvas.onpointerup=e=>{if(e.pointerId!==pointer)return;release_at(...point(e));pointer=null;if(snap>0)chime()};
 canvas.onpointercancel=()=>{loose();pointer=null};
-onkeydown=e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key===' '?'space':e.key.toLowerCase();if(['space','enter','b','e','m','j','q','r','1','2','escape'].includes(k)){e.preventDefault();key(k);chime()}};
+onkeydown=e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key===' '?'space':e.key.toLowerCase();if(['space','enter','b','e','m','j','q','r','1','2','f','escape'].includes(k)){e.preventDefault();key(k);chime()}};
 let last=performance.now();const keys=new Set();addEventListener("keydown",e=>(keys.add(e.key.toLowerCase()),audio||chime()));addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));addEventListener("blur",()=>keys.clear());const down=(a,b)=>Number(keys.has(a)||keys.has(b));
 function draw(now){move_axis(down("d","arrowright")-down("a","arrowleft"),down("s","arrowdown")-down("w","arrowup"),min(.05,(now-last)/1000));tick(min(.05,(now-last)/1000));last=now;paint();soundscape();requestAnimationFrame(draw)}
-requestAnimationFrame(draw);
+ctx.fillStyle="#ffda96";txt("风车渡  ·  归航夜",576,320,28,"#ffda96",true);
+Promise.all(atlas.map(im=>im.decode())).then(()=>{last=performance.now();requestAnimationFrame(draw)}).catch(()=>{
+ txt("画面未能载入，请用浏览器打开完整的试玩文件。",576,388,20,"#fff1c1",true)
+});
 </script></html>

@@ -7,6 +7,7 @@ var playback
 var sample_id = 0
 
 func _ready():
+	load_atlas()
 	if DisplayServer.get_name() != "headless":
 		start_sound()
 	font.font_names = PackedStringArray(["Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "WenQuanYi Micro Hei", "Arial"])
@@ -70,6 +71,23 @@ func txt(s,x,y,size,c,center=false):
 		left -= font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2
 	draw_string(font,Vector2(round(left),round(y)),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(c))
 
+var atlas = []
+
+func load_atlas():
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	for id in ["town","coast","workshop","cast"]:
+		var path = "res://demo/art/"+id+".webp"
+		if ResourceLoader.exists(path):
+			atlas.append(load(path))
+		else:
+			var source = Image.load_from_file(path)
+			assert(source != null, "Missing artwork at "+path)
+			atlas.append(ImageTexture.create_from_image(source))
+
+func pic(idx,sx,sy,sw,sh,x,y,w,h):
+	draw_texture_rect_region(atlas[idx],Rect2(round(x),round(y),w,h),Rect2(sx,sy,sw,sh))
+
+
 # PORTABLE
 var ink = "#10162d"
 var cream = "#fff2cc"
@@ -78,32 +96,34 @@ var mint = "#68f1d1"
 var dim = "#acbdd8"
 var red = "#ff897d"
 var violet = "#c1a3ff"
-var hero = [".......gg.......","......gvv.......",".....gvvpp......",".....vvppp......","....vvbpppp.....","...vvvvggggp....","..bbbbbbbbbbb...","ppppppppppppppp.","....phhsssss....","....phhskssks...",".....phsssss....","rr...rrrrrr.....",".orrrrooorr..g..","....bvvvpb..gmg.","...bvvpvpp..ggg.","...sspvvpss..w..","....pgggpp...w..","...bvvppppp..w..","..bvvppppppp.w..","....kk..kk...w..","...www..www..w.."]
-var palette = { "g":"#ffcb62","m":"#70ffdd","c":"#46c9d0","b":"#4268a7","v":"#8e85ed","p":"#302653","k":"#10142c","s":"#ffd5a3","w":"#fff7d0","h":"#8c4850","r":"#f05857","o":"#ff9162" }
-
-func sprite(rows,x,y,z):
-	var base = x-len(rows[0])*z/2
-	for j in range(len(rows)):
-		for i in range(len(rows[j])):
-			var c = rows[j][i]
-			if c != ".":
-				box(base+i*z,y+(j-len(rows))*z,z,z,palette[c])
-
 func panel(x,y,w,h):
-	box(x,y+5,w,h,"#090e23")
-	box(x,y,w,h,"#465577")
-	box(x+2,y+2,w-4,h-4,ink)
-	box(x+3,y+3,w-6,2,"#273651")
+	box(x+2,y+6,w-4,h,"#0a0e1c99")
+	box(x,y,w,h,"#39262b")
+	box(x+2,y+2,w-4,h-4,"#b78250")
+	box(x+3,y+3,w-6,h-6,"#122237")
+	box(x+6,y+6,w-12,2,"#33454f")
+	for u in [x+5,x+w-5]:
+		for v in [y+5,y+h-5]:
+			dot(u,v,3,"#cea468")
+			dot(u-1,v-1,1,cream)
 
 func button(x,y,w,h,s,c,on):
-	var bg = "#24314e"
+	var bg = "#162d3c"
 	var fg = c
+	var edge = "#bd925b"
 	if on:
-		bg = c
-		fg = ink
-	box(x,y+4,w,h,"#080d20")
-	box(x,y,w,h,c)
-	box(x+2,y+2,w-4,h-4,bg)
+		bg = "#f5d08a"
+		fg = "#3b2330"
+		edge = "#ffefbd"
+	box(x,y+4,w,h,"#1b101c")
+	box(x,y,w,h,"#583438")
+	box(x+1,y+1,w-2,h-2,edge)
+	box(x+3,y+3,w-6,h-6,bg)
+	if on:
+		box(x+4,y+4,w-8,3,"#ffeab4")
+		box(x+4,y+h-8,w-8,4,"#d4914c")
+	for i in [x+8,x+w-8]:
+		dot(i,y+h/2,2,edge)
 	txt(s,x+w/2,y+h/2+7,18,fg,true)
 
 func star(x,y,z,c):
@@ -111,51 +131,39 @@ func star(x,y,z,c):
 	box(x-1,y-z,2,2*z,c)
 	box(x-2,y-2,4,4,c)
 
-func pine(x,y,z,c,d):
-	box(x-z,y-10*z,z*2,10*z,"#372a40")
-	for i in range(10):
-		var w = (2+i+int(i/4)*-2)*z
-		box(x-w,y-(13-i)*z,w*2,2*z,c)
-		box(x-w,y-(13-i)*z,w,1*z,d)
+func bloom(x,y,z):
+	for k in range(4):
+		dot(x,y,z*(4-k)/4,"#ffc64f1a")
+	star(x,y,min(8,z/3),cream)
 
-func hut(x,y):
-	box(x-44,y-60,88,60,"#ac6a54")
-	box(x-39,y-54,78,54,"#edaf6b")
-	box(x+18,y-93,14,46,"#80465a")
-	for i in range(12):
-		box(x-6-i*5,y-107+i*5,12+i*10,6,"#753650")
-		box(x-6-i*5,y-107+i*5,8+i*6,4,"#de6051")
-	box(x-52,y-49,104,6,"#402d47")
-	box(x-11,y-34,22,34,"#583947")
-	for i in [-28,28]:
-		box(x+i-9,y-34,18,21,"#733e48")
-		box(x+i-6,y-31,12,14,gold)
-		box(x+i-1,y-31,2,14,"#a2594f")
-	star(x+5,y-14,3,cream)
-
-func arch(x,y):
-	for i in [-1,1]:
-		for j in range(5):
-			box(x+i*43-10,y-17*j-16,20,15,"#474562")
-			box(x+i*43-10,y-17*j-16,6,15,"#8d82a8")
-		box(x+i*43-16,y-91,32,9,"#ac94aa")
-	box(x-60,y-103,120,12,"#63587a")
-	box(x-60,y-103,120,4,"#c2a7af")
-	star(x,y-96,11,gold)
+func rim(x,y,r):
+	dot(x,y+4,r+1,"#140f1d")
+	dot(x,y,r,"#633526")
+	dot(x,y-1,r-2,"#c57c38")
+	dot(x,y-2,r-4,"#ffdf93")
+	dot(x,y,r-6,"#854c2d")
+	dot(x,y,r-9,"#261c27")
+	dot(x,y,r-11,"#112637")
+	for j in range(8):
+		var a = j*0.7854
+		dot(x+(r-6)*cos(a),y+(r-6)*sin(a),2,cream)
 
 func jewel(i,x,y,z):
 	if i == 0:
 		return
-	var base = stone_shadow[i]
-	for j in range(11):
-		var w = 1+min(j,10-j)
-		box(x-w*z,y+(j-5)*z,w*z*2,z+1,base)
-		box(x-w*z,y+(j-5)*z,w*z,z+1,hues[i])
-	box(x-z,y-4*z,2*z,7*z,hues[i])
-	box(x-3*z,y-z,z*2,2*z,cream)
-	box(x-z,y-3*z,z,2*z,cream)
+	if i <= 4:
+		cast_pic(11+i,x,y+z*6.1,z*12.2)
+		return
+	for j in range(17):
+		var w = (9-abs(j-8))*z*0.65
+		box(x-w,y+(j-8)*z*0.7,2*w,z*0.8,dim)
+		box(x-w,y+(j-8)*z*0.7,w,z*0.8,"#fff6e3")
+		box(x+0.35*w,y+(j-8)*z*0.7,w*0.41,z*0.8,"#8098c0")
+		box(x-w*0.3,y+(j-8)*z*0.7,w*0.37,z*0.8,"#cceeff")
+	line(x-4.7*z,y,x,y-1.8*z,2,"#a6b9dc")
+	line(x,y-1.8*z,x+4.7*z,y,2,cream)
+	star(x-1.3*z,y-2*z,z*1.45,cream)
 
-var actor = ["....hhhhh....","...hoooooh...","..hhooooohh..","..hsssssssh..","..hsksssksh..","...sssssss...","..ggwwwwwgg..",".gggwwwwwggg.",".ghgwwwwwghg.",".ssgggggggss.","...bbbbbbb...","...bb...bb...","..hhh...hhh.."]
 func ambience(z):
 	if muted:
 		return 0.0
@@ -181,7 +189,26 @@ func ambience(z):
 					sound += 0.045*sin(z*[1643.82,2465.73,3287.64,4142.29][j])*max(0.0,1.0-delay/5.0)
 		return sound
 	if mode == "bench":
-		return wind*0.12+0.018*sin(691.15*z)*(1+sin(z*4))+0.009*sin(z*1036.7)
+		sound = wind*0.08+0.012*sin(691.15*z)*(1+sin(z*4))+0.008*sin(z*1036.7)
+		if snap > 0:
+			sound += 0.18*snap*(sin(z*6.28318*(524+slot*85))+0.45*sin(z*7901))
+		if latch_sound >= 0:
+			var tap_time = latch_sound
+			if latch_sound > 0.12:
+				tap_time -= 0.12
+			sound += max(0.0,1.0-tap_time*22)*(noise*0.22+sin(z*1231)*0.13)
+		if measured and spark > 0.7:
+			var phase = int(max(0.0,1.4-spark)/0.14)
+			sound += 0.035*sin(z*6.28318*[392,493.88,587.33,783.99,987.77,1174.66][min(5,phase)])*max(0.0,spark-0.7)
+		return sound
+	if mode == "map" and not device:
+		var beat_time = z*1.55
+		var index = int(beat_time)%16
+		var pitch = [293.66,440.0,587.33,659.26,0,493.88,440.0,369.99,329.63,0,493.88,587.33,440.0,392.0,329.63,0][index]
+		var decay = 1.0-(beat_time-int(beat_time))
+		sound += 0.025*decay*decay*(sin(z*pitch*6.28318)+0.24*sin(z*pitch*12.56636))
+		if abs(fixtures[7]) > 0.0 and wet > 0.0:
+			sound += 0.012*wet*sin(z*4134.9)*max(0.0,sin(6.28318*z))
 	sound += wet*murmur*(0.078+0.02*sin(z*3.1)+0.015*sin(z*6.5))
 	var cycle = z*0.83-int(z*0.83)
 	var spindle = max(0.0,1.0-cycle*6)
@@ -237,10 +264,13 @@ func goto_point(x,y,i):
 		return
 	tx = x
 	ty = y
+	if i == 5:
+		tx = 841
 	pending = i
 
 func tick(dt):
 	t += dt
+	tick_craft(dt)
 	scene_time += dt
 	strike -= dt
 	timer -= dt
@@ -278,27 +308,6 @@ func tick(dt):
 		pending = -1
 		visit(i)
 
-func road(x,y,u,v):
-	for i in range(72):
-		var f = i/72.0
-		var xx = x+(u-x)*f
-		var yy = y+(v-y)*f
-		box(xx-18,yy-12,36,26,"#c7905d")
-		box(xx-17,yy-10,33,21,"#e7bb79")
-		if i%4 == 0:
-			box(xx-10,yy-8,6,3,"#bd834f")
-
-func mill(x,y):
-	hut(x,y)
-	for i in range(4):
-		var r = i*1.570796+t*0.42
-		line(x,y-79,x+cos(r)*63,y-79+sin(r)*63,6,"#703847")
-		for j in range(8):
-			var n = j*5+24
-			box(x+cos(r)*n-6,y-85+sin(r)*n,13,13,cream)
-	dot(x,y-79,9,"#85364a")
-	dot(x,y-79,4,gold)
-
 func sheep(x,y):
 	var dx = x-roamer_x()
 	var dy = y-roamer_y()
@@ -311,176 +320,262 @@ func sheep(x,y):
 	dot(x+12,y-12,6,"#43354b")
 	dot(x+14,y-13,1,cream)
 
-func river():
-	box(0,0,1152,648,"#5d9764")
-	box(629,0,175,535,"#d5b573")
-	box(636,0,161,535,"#82d9bb")
-	box(643,0,147,535,"#367e92")
-	box(661,0,110,535,"#29668c")
-	for j in range(60):
-		box(647+(j*47)%114+sin(t*1.5+j)*7,(j*43+int(t*18))%529,11+j%20,3,"#65baba")
-	for i in range(520):
-		var x = (i*139)%1152
-		var y = (i*i*17+i*11)%537
-		if x < 621 or x > 809:
-			box(x,y,7+i%6,4,"#45855c")
-			box(x+2,y-4,4,5,"#8bbb61")
-			if i%5 == 0:
-				box(x,y-6,5,5,cream)
-	for i in range(54):
-		pine(i*23,86+16*sin(i),4+i%3,"#245750","#377557")
-	for i in range(10):
-		pine(i%2*1091+27,135+i*42,5,"#25514c","#36765a")
-	road(150,248,364,227)
-	road(364,227,558,289)
-	road(558,289,714,289)
-	road(150,248,139,473)
-	road(139,473,495,427)
-	road(495,427,558,289)
-	road(536,155,558,289)
-	road(817,287,980,199)
-	road(817,287,906,458)
-	for i in range(20):
-		box(620+i*10,259,9,72,"#90534a")
-		box(620+i*10,261,8,62,"#dd9e66")
-	for y in [251,326]:
-		box(615,y,212,7,"#673941")
-		for i in range(8):
-			box(614+i*29,y-10,9,22,"#743f38")
-			box(614+i*29,y-10,9,5,"#ffcb81")
-	mill(161,219)
-	hut(360,205)
-	hut(139,448)
-	arch(980,202)
-	for j in range(9):
-		var awning = cream
-		if j%2 == 0:
-			awning = "#c54741"
-		box(306+j*12,157,12,20,awning)
-	for j in range(6):
-		box(857+j*18,382,16,61,"#547b83")
-		box(859+j*18,389,12,40,"#a2e3c3")
-		box(860+j*18,425,10,9,"#438157")
-	for j in range(8):
-		box(850+j*6,382-j*5,120-12*j,6,"#354560")
-		box(849+j*6,380-j*5,70-7*j,3,mint)
-	shelves(488,404)
-	sprite(actor,208,214,4)
-	sprite(actor,388,222,4)
-	sprite(actor,550,150,4)
-	sheep(495,186)
-	sheep(477,235)
-	sheep(520,216)
-	for i in range(13):
-		box(693+i*12,405,11,47,"#92503f")
-		box(693+i*12,405,11,39,"#de9962")
-	for j in range(8):
-		box(690+j*8,460+j*6,144-j*16,6,"#714253")
-	if twilight():
-		box(0,60,1152,476,"#17234f72")
-		for lx in [132,189,335,386,623,812,874,954]:
-			var ly = 195
-			if lx > 600:
-				ly = 248
-			if lx > 850:
-				ly = 412
-			dot(lx,ly,18+sin(t*3), "#ffbc5044")
-			star(lx,ly,7,gold)
-	if show_other:
-		box(0,62,1152,474,"#131636ce")
-		for j in range(70):
-			box(366+132*sin(j*0.09),209+60*cos(j*0.09),6,6,"#9583ae")
-		other_bank()
-		for j in range(7):
-			var cx = 288+74*j
-			var cy = 329+15*sin(j*2)
-			line(cx,cy,cx,cy-130,3,"#6585a3")
-			dot(cx,cy-122,40,"#284866")
-			dot(cx+6,cy-134,31,"#306780")
-			for k in range(5):
-				star(cx+23*cos(k*5),cy-128+22*sin(k*5),3,mint)
-		for i in range(9):
-			box(381,354+i*10,216,8,"#494975")
-		for i in range(4):
-			line(402,357+i*9,580,357+i*9,2,dim)
-		musician(550,403,5)
-		line(532,380,571,373,7,"#cf8560")
-		dot(539,381,10,gold)
-		dot(539,381,4,ink)
-		musician(roamer_x(),roamer_y(),3)
-		musician(966,200,4)
-		for i in range(44):
-			star(24+i*25,130+(i*89)%380+sin(t+i)*5,2+sin(t*3+i),mint)
-		for i in range(len(xs)):
-			star(xs[i],ys[i]+16,5,gold)
-	else:
-		for i in range(len(xs)):
-			box(xs[i]-56,ys[i]+10,112,30,ink)
-			txt(names[i],xs[i],ys[i]+31,16,cream,true)
-	if device and sensed():
-		var ring = 14+int(t*23)%25
-		for k in range(14):
-			box(px+ring*cos(k*0.449),py-23+ring*sin(k*0.449),3,3,mint)
-	var bob = 0
-	if walking:
-		bob = sin(t*18)*4
-	sprite(hero,px,py+bob,3)
+# Sprite pivots at the soles, not the middle of the transparent cell.
+func cast_pic(id,x,y,size):
+	var sx = [16,329,642,963,19,339,637,942,4,320,630,943,38,359,659,948][id]
+	var sy = [4,4,4,4,317,316,316,316,685,644,696,666,964,962,964,960][id]
+	var w = [266,265,309,259,270,262,258,310,309,300,297,299,233,215,249,291][id]
+	var h = [306,306,306,306,310,309,309,311,225,266,211,245,261,266,265,274][id]
+	var scale = size/max(w,h)
+	pic(3,sx,sy,w,h,x-w*scale/2,y-h*scale,w*scale,h*scale)
+
+var aiming = false
+var shot_time = -1.0
+var focus = -1
+var sent = 0.0
+var fixtures = [30.0,0.0,0.0,0.0,0.0,80.0,0.0,0.0]
+var activators = [0,3,5,7]
+var fx = [206,0,0,414,0,947,0,612]
+var fy = [189,0,0,337,0,400,0,233]
+var garden_done = false
+var applied = false
+var reel = 0.0
+var flower_angle = 0.0
+var last_contact = -1
+var offered_help = false
+var return_aim = false
+var last_foe = 0
+var last_beam = 0.0
+
+func raise_wand():
 	if device:
-		star(px+15,py-37+bob,5,mint)
+		device = false
+		show_other = false
+	stop_walk()
+	timer = 0
+	aiming = not aiming
+
+func is_device(i):
+	return i == 0 or i == 3 or i == 5 or i == 7
+
+func direct_light(i):
+	stop_walk()
+	aiming = false
+	focus = i
+	shot_time = 0.0
+	sent = beam(100,0)[0]
+	applied = false
+	tone(475,0.15)
+
+func at_fixture():
+	# Each object's moving parts and the player's observations read the same signal.
+	applied = true
+	fixtures[focus] = sent
+	if abs(sent) < 0.01:
+		flash("接光的铜片暗了。")
+		tone(190,0.22)
+		return
+	if sent < 0:
+		tone(349,0.43)
+	else:
+		tone(659,0.35)
+	if focus == 5:
+		if sent < 0:
+			garden_done = true
+			flash("镜子朝里转了。那排背阴的花也晒到了太阳。")
+		else:
+			flash("镜子朝外。试试把青苔晶装上杖，再照一次。")
+	elif focus == 3:
+		if abs(sent) > 150:
+			flash("连书架最上层也照亮了。有人在梁上刻了几个音符。")
+		else:
+			flash("桌上的阅读灯亮了。灯下摊着一本旧乐谱。")
+	elif focus == 0:
+		if sent < 0:
+			flash("小澄的线轴倒转，放出一长截金线。")
+		else:
+			flash("金线一圈圈绕回了轴上。")
+	else:
+		if sent < 0:
+			flash("一盏接一盏，灯火从东岸传了回来。")
+		else:
+			flash("石桥上的灯从西向东依次亮起。")
+
+func tick_craft(dt):
+	if not latch_hand:
+		if clasped:
+			collar = min(1.0,collar+dt*5)
+		else:
+			collar = max(0.0,collar-dt*6)
+	if latch_sound >= 0:
+		latch_sound += dt
+		if latch_sound > 0.5:
+			latch_sound = -1.0
+	reel += dt*fixtures[0]*0.025
+	var desired = 0.0
+	if fixtures[5] < 0:
+		desired = -1.0
+	elif fixtures[5] > 0:
+		desired = 1.0
+	flower_angle += (desired-flower_angle)*min(1.0,dt*4.0)
+	if shot_time >= 0.0:
+		shot_time += dt
+		if shot_time >= 0.54 and not applied:
+			at_fixture()
+		if shot_time >= 1.24:
+			shot_time = -1.0
+
+func draw_field(x,y,rad,c):
+	for i in range(32):
+		var a = 0.19635*i+t*0.61
+		line(x+rad*cos(a),y+rad*0.36*sin(a),x+rad*cos(a+0.19),y+rad*0.36*sin(a+0.19),2,c)
+		if i%4 == 0:
+			line(x+rad*cos(a),y+rad*0.36*sin(a),x+rad*cos(a+2.356),y+rad*0.36*sin(a+2.356),2,c)
+			star(x+rad*cos(a),y+rad*0.36*sin(a),4,c)
+
+func light_path(x,y,u,v,p,c):
+	var reach = min(1.0,p*2)
+	for j in range(24):
+		var f = reach*j/24.0
+		var g = reach*(j+1)/24.0
+		var a = x+(u-x)*f
+		var b = y+(v-y)*f-61*sin(f*3.14159)
+		var ex = x+(u-x)*g
+		var ey = y+(v-y)*g-61*sin(g*3.14159)
+		if p < 0.55+f*0.45:
+			line(a,b,ex,ey,5,"#fffbd04d")
+			line(a,b,ex,ey,2,c)
+			if j%3 == 0:
+				star(ex,ey,3+sin(5*t+j),c)
+		if j == 23:
+			bloom(ex,ey,22+5*sin(t*7))
+
+func apparatus():
+	# A small powered winder in front of the workshop.
+	var x = fx[0]
+	var y = fy[0]
+	line(x,y,x-18,y+26,5,"#6a3331")
+	line(x,y,x+18,y+26,5,"#6a3331")
+	rim(x,y,17)
+	for k in range(6):
+		line(x,y,x+13*cos(reel+k*1.047),y+13*sin(reel+k*1.047),2,gold)
+	if abs(fixtures[0]) > 0:
+		star(x+12*cos(reel),y+12*sin(reel),5,cream)
+	if abs(fixtures[3]) > 0:
+		var strength = min(68,6+abs(fixtures[3])*0.26)
+		bloom(fx[3],fy[3],strength)
+		for k in range(5):
+			star(fx[3]+20*cos(t+k),fy[3]-8*k,2,cream)
+		if strength > 45:
+			txt("♪  ♫",462,308,19,gold,true)
+	if abs(fixtures[7]) > 0:
+		var signum = 1
+		if fixtures[7] < 0:
+			signum = -1
+		for i in range(11):
+			var lit = max(0.0,sin(4*t-signum*i*0.46))
+			bloom(613+i*21,241-13*sin(i*0.314),4+15*lit)
+	x = fx[5]
+	y = fy[5]
+	line(x,y,x,y+23,4,"#45223a")
+	dot(x,y,13,"#825233")
+	dot(x,y,10,gold)
+	line(x-9,y-flower_angle*9,x+9,y+flower_angle*9,5,cream)
+	if abs(fixtures[5]) > 0:
+		var to = x+flower_angle*56
+		line(x,y,to,y+35,10,"#ffdf7244")
+		line(x,y,to,y+35,2,"#fff3b6")
+		bloom(to,y+35,18+sin(t*5)*6)
+		for i in range(5):
+			star(to-20+i*10,y+42+5*sin(t*2+i),4,cream)
+	if garden_tip or chapter > 1:
+		jewel(3,1001,420,2.1)
+		if int(clock)%10 < 1 and not garden_done and focus != 5:
+			light_path(1000,420,x,y,clock-int(clock),mint)
+			if clock-int(clock) > 0.55:
+				line(x,y,x-55,y+34,5,"#fffcacac")
+				bloom(x-55,y+34,22)
+	if garden_done:
+		for j in range(6):
+			star(868+10*j,403+20*sin(t+j*6),3,"#ffdf93")
+
+func river():
 	if show_other:
-		txt("同一个地方    /    另一边",579,108,23,mint,true)
-
-func other_bank():
-	# Both towns share the river and the same interaction points.
-	for j in range(18):
-		box(623+11*j,275,10,35,"#596191")
-		box(624+11*j,278,7,24,"#786f9f")
-		if j%4 == 0:
-			star(627+j*11,269,5,gold)
-	for j in range(4):
-		box(76+40*j,369,5,76,"#898ccd")
-		box(73+40*j,361,11,8,gold)
-	for j in range(10):
-		box(61+j*8,363-4*j,155-16*j,5,"#4a7a9e")
-		box(63+j*8,361-4*j,76-8*j,2,mint)
-	box(75,432,128,19,"#485484")
-	box(98,389,78,33,ink)
-	for j in range(11):
-		box(99+7*j,396,6,14,cream)
-		if j%4 != 1:
-			box(102+7*j,396,4,8,ink)
-	spire(979,208,36,80)
-	for j in range(5):
-		box(865+j*23,396,19,46,"#3c4772")
-		for k in range(3):
-			star(875+23*j+5*sin(t+k),404+13*k,5,[mint,gold,violet][k])
-	musician(116,238,3)
-	musician(164,219,3)
-	line(155,201,208,128,1,dim)
-	for j in range(15):
-		var w = 2*min(j,14-j)
-		box(208-w,105+j*3,w*2,4,"#d19ae4")
-	line(193,126,222,126,2,cream)
-	spire(342,205,26,53)
-	spire(390,203,19,47)
-
-func shelves(x,y):
-	box(x-71,y-93,142,84,"#cd9667")
-	box(x-74,y-95,148,8,"#653d4d")
-	for i in range(3):
-		box(x-67,y-78+22*i,134,20,"#523846")
-		for j in range(14):
-			var h = 10+(j*7+i)%9
-			box(x-63+j*9,y-59+i*22-h,7,h,[gold,"#bc6672",dim,"#5fa991"][(i+j)%4])
-	for i in range(12):
-		box(x-82+6*i,y-97-i*4,164-i*12,5,"#446287")
-		box(x-82+6*i,y-97-i*4,50-i*3,3,"#81a6af")
-	box(x-84,y-12,168,10,"#643c38")
-
-func musician(x,y,z):
-	sprite(["..mm.....","..ccm....",".cccccc..","mvvvvvvm.",".vccccc..",".ckcckc..","..cccc...","..vwwv...","..vmmv...","..bvvb...",".bbvvbb..","bbcvvcbb.","..b..b...","..m..m..."],x,y+sin(t*2)*2,z)
-	for k in range(3):
-		star(x+26+k*9,y-35-k*11+3*sin(t+k),4,mint)
+		pic(0,0,569,1386,566,0,63,1152,476)
+	else:
+		pic(0,0,0,1386,566,0,63,1152,476)
+	if twilight() and not show_other:
+		box(0,62,1152,476,"#18235380")
+		for lx in [165,344,430,610,819,930,965]:
+			bloom(lx,237,18+6*sin(t*3+lx))
+	for j in range(25):
+		var y = 78+(j*59+int(t*16))%453
+		if y < 235 or y > 308 and y < 398 or y > 470:
+			star(659+(j*31)%117,y,1+2*abs(sin(t*2+j)),cream)
+	if show_other:
+		cast_pic(7,536,411+sin(t*2)*4,95)
+		cast_pic(7,roamer_x(),roamer_y(),54)
+		cast_pic(7,986,210,60)
+		for j in range(58):
+			star(23+j*19,125+(j*89)%380+sin(t+j)*6,2+sin(t*3+j),mint)
+		for i in range(len(xs)):
+			star(xs[i],ys[i]+12,5,gold)
+	else:
+		apparatus()
+		cast_pic(3,245+13*sin(clock*0.66),229,68)
+		cast_pic(5,544+21*sin(clock*0.36),200,64)
+		cast_pic(4,1001+5*sin(clock),455,73)
+		if charted:
+			cast_pic(6,816,389,68)
+		sheep(492,211)
+		sheep(470,230)
+		sheep(518,223)
+		if chapter == 0:
+			cast_pic(8+int(t*4)%2,154,152+3*sin(t*4),62)
+		if chapter == 1:
+			cast_pic(10+int(t*0.9)%2,726,294,76)
+		for i in range(8):
+			var y = ys[i]+13
+			var w = 71
+			if len(names[i]) > 3:
+				w = 87
+			box(xs[i]-w/2,y,w,25,"#142335e6")
+			box(xs[i]-w/2+2,y+24,w-4,1,"#f0bd74")
+			txt(names[i],xs[i],y+18,15,cream,true)
+	if device and sensed():
+		draw_field(px,py-4,25+int(t*22)%21,mint)
+	var bob = 0.0
+	var pose = 0
+	if walking:
+		bob = -abs(sin(t*12))*5
+		pose = int(t*8)%2
+	if aiming or shot_time >= 0.0:
+		pose = 2
+	box(px-18,py-4,36,7,"#2323417a")
+	cast_pic(pose,px,py+bob,84)
+	if pose == 0 and not device:
+		for j in range(4):
+			if sockets[j] > 0:
+				dot(px+19+j*2,py-29-j*5,3,hues[sockets[j]])
+	if device:
+		bloom(px+28,py-44+bob,17)
+	if aiming:
+		var terms = ["卷线轴","","","阅读灯","","转镜","","桥灯"]
+		for i in activators:
+			var x = fx[i]
+			var y = fy[i]
+			draw_field(x,y,35+3*sin(t*3),cream)
+			star(x,y,8,gold)
+			box(x-39,y-50,78,26,ink)
+			txt(terms[i],x,y-31,16,gold,true)
+	if shot_time >= 0:
+		var c = gold
+		if sent < 0:
+			c = mint
+		if abs(sent) > 0.001:
+			light_path(px+35,py-55,fx[focus],fy[focus],shot_time,c)
+		else:
+			star(px+36,py-56,7,mint)
 
 # The only observer on this side reads the first component of a beam.
 var t = 0.0
@@ -518,7 +613,6 @@ var other_places = [
 ]
 var stones = ["空座","吸光石","蜜珀","青苔晶","粉晶","雪盐"]
 var hues = [dim,"#ad99f4",gold,mint,"#f799bc",cream]
-var stone_shadow = [ink,"#41295d","#ac522d","#258878","#ac4c84","#acadbc"]
 var stock = [0,0,0,0,0,1]
 var sockets = [0,0,0,0]
 var hand = 0
@@ -618,6 +712,10 @@ func trace():
 	return trace_vals
 
 func take_reading():
+	if priming and available(5) > 0:
+		bench_msg = "先把白色的雪盐装到杖身的铜座上。"
+		return
+	secure()
 	measured = true
 	var z = beam(100,0)
 	var chain = ""
@@ -665,6 +763,8 @@ func take_reading():
 			bench_msg = "看得见了！还差一倍。哪片晶石能把光放大？"
 		elif tower_tries > 1:
 			bench_msg = "目标 −25。观灯镜里那片吸光石能派上用场。按 J 看手记。"
+	elif priming:
+		bench_msg = "杖尖亮了。拿起它，试着把风帆上的绒翼兽赶走。"
 	elif chapter == 2 and lens_ready():
 		bench_msg = "镜片装好了。带到旧石桥上，等船回港。"
 	elif chapter == 2:
@@ -802,6 +902,8 @@ func lamp_ready():
 	return measured and abs(prior_output+25) < 0.00001
 
 func visit(i):
+	last_contact = i
+	aiming = false
 	timer = 0
 	next_scene = ""
 	mode = "talk"
@@ -811,9 +913,11 @@ func visit(i):
 		return
 	if i == 0:
 		if chapter == 0:
-			talk("小澄   /   风车工坊","你来得正好。今晚你姐头一回领船，咱们早点去桥上占个位置。|我得先把这张帆放下来。那只绒翼兽抱着不肯松手。|借我搭把手？拿你的杖赶它一下就行。","puff")
+			talk("小澄   /   风车工坊","你来得正好。今晚你姐头一回领船，咱们早点去桥上占个位置。|我得先把这张帆放下来。那只绒翼兽抱着不肯松手。|你的杖我刚缠好握把。把雪盐装回去，帮我赶它一下？","puff")
 		elif chapter == 1:
-			talk("小澄   /   风车工坊","旧石桥上有只镜甲蟹？温室的葵姨常常要赶它们。|她应该有办法。")
+			talk("小澄   /   风车工坊","刚才有只镜甲蟹往桥上爬。葵姨常常要赶它们，你去温室问问她？")
+			if fixtures[0] < 0:
+				body_text = "啊，别收回去！我正好要放线。|你帮我省了不少劲。温室的葵姨也是这么调镜子的。"
 		elif chapter == 2:
 			talk("小澄   /   风车工坊","镜子里垫好吸光石了吗？船快到了。")
 		else:
@@ -829,6 +933,8 @@ func visit(i):
 	elif i == 3:
 		title_text = "借书亭   /   今天的借阅簿"
 		body_text = "《温室花历》已借出。|《家用光具检修》明天下午归还。|座位底下有一本落下的乐谱，纸上什么也没写。"
+		if abs(fixtures[3]) > 150:
+			body_text = "灯照到了房梁上。有人在木头上刻下了三个音符。|头两个短，第三个拖得很长。|你在空椅子上找到一本没有字的乐谱。"
 		if device and sensed():
 			body_text = "匣子的指针抖得很厉害。|你把书挪开，它还是在响。|试着把匣子对准空座，给对面递个信号。"
 	elif i == 4:
@@ -839,7 +945,15 @@ func visit(i):
 	elif i == 5:
 		garden_tip = true
 		title_text = "温室   /   葵姨"
-		body_text = "你来帮我抬一下这盆花？我想给它换个晒得到太阳的地方。|镜甲蟹总来翻我的花盆。瞧它背上那层绿，跟青苔晶一个颜色。|青苔晶会把光反过来。我往杖上装一片，它再反一次，就肯跑了。"
+		body_text = "你来得正好。能替我把窗边那面镜子转过来吗？里面这排花晒不到太阳。|看，我换一片青苔晶，光就往回走。你也试试，举杖照这面镜子。|桥上的蟹背上也长着这层绿。它跟我的镜子一样，爱把光往回送。"
+		if garden_done:
+			body_text = "这下好了，靠墙那几盆我就不用再往外搬了。|那只蟹还在桥上吗？下回试试用刚才转镜子的那一手。"
+			if chapter >= 2:
+				body_text = "靠墙那几盆也晒上太阳了。|等第一朵开，我剪下来给你姐带上船。她小时候最喜欢这花。"
+		elif chapter == 0:
+			body_text = "小澄还在修那张风帆吗？她跟你姐约好一起去码头的。|这几盆花先放我这儿，等船到了再拿。"
+		elif chapter >= 1 and not offered_help:
+			next_scene = "mirror"
 	elif i == 6:
 		title_text = "家   /   姐姐的字条"
 		body_text = "出门前忘记跟你说了，帆上破的地方我补了块蓝布。|你要是来接我，看帆就能认出来。"
@@ -865,12 +979,15 @@ func available(i):
 	return n
 
 func loose():
+	latch_hand = false
 	hand = 0
 	from_socket = -1
 	dragging = false
 	down_x = -1.0
 
 func bench():
+	return_aim = aiming
+	aiming = false
 	loose()
 	mode = "bench"
 	timer = 0
@@ -879,6 +996,8 @@ func bench():
 		bench_msg = "把吸光石拖进任一铜座，再点灯测量。目标是零。"
 	if foe == 2:
 		bench_msg = "把晶石拖上铜座。试光不消耗回合。按 J 看手记。"
+	if priming:
+		bench_msg = "拿起右下角的雪盐，嵌进任意一只圆座。再向右推铜箍，或者点左下角试光。"
 
 func socket_at(x,y):
 	for i in range(4):
@@ -898,14 +1017,14 @@ func drop(x,y):
 		bench_msg = "前两座焊在灯架上。后面两座可以装水晶。"
 		return
 	if i >= 0 or (from_socket >= 0 and rack_at(x,y) > 0):
-		measured = false
+		unlatch()
 	if i >= 0:
 		if from_socket >= 0:
 			sockets[from_socket] = sockets[i]
 		sockets[i] = hand
 		slot = i
 		snap = 0.34
-		bench_msg = "扣好了。左侧点灯，每只表会记下经过这段的光。"
+		bench_msg = "放稳了。向右推杖梢的铜箍，或点左下角扣紧试光。"
 	elif from_socket >= 0 and rack_at(x,y) > 0:
 		sockets[from_socket] = 0
 		bench_msg = "晶石已放回。"
@@ -920,6 +1039,11 @@ func press_at(x,y):
 		return
 	if hand > 0:
 		drop(x,y)
+		return
+	if x >= 940 and x < 1090 and y > 146 and y < 273:
+		latch_hand = true
+		latch_start = x
+		latch_moved = false
 		return
 	var i = rack_at(x,y)
 	var idx = socket_at(x,y)
@@ -943,6 +1067,7 @@ func press_at(x,y):
 		take_reading()
 		return
 	elif y > 546 and x < 500:
+		unlatch()
 		sockets = [0,0,0,0]
 		if night == 6:
 			sockets = [3,4,0,0]
@@ -967,6 +1092,24 @@ func press_at(x,y):
 
 func close_bench(primary):
 	loose()
+	if priming:
+		if not primary:
+			secure()
+			priming = false
+			mode = "map"
+		elif not measured or not clasped or available(5) > 0:
+			take_reading()
+		else:
+			priming = false
+			battle(1)
+		return
+	if night != 6:
+		secure()
+	if return_aim:
+		mode = "map"
+		aiming = true
+		return_aim = false
+		return
 	if night == 6:
 		if primary and lamp_ready():
 			set_night(7)
@@ -990,6 +1133,11 @@ func close_bench(primary):
 			flash("光源已断开，正在测周围的光。")
 
 func move_hand(x,y):
+	if latch_hand:
+		if abs(latch_start-x) > 6:
+			latch_moved = true
+			collar = min(1.0,max(0.0,(x-987)/50.0))
+		return
 	if hand > 0 and down_x >= 0:
 		hx = x
 		hy = y
@@ -997,6 +1145,17 @@ func move_hand(x,y):
 			dragging = true
 
 func release_at(x,y):
+	if mode == "bench" and latch_hand:
+		move_hand(x,y)
+		latch_hand = false
+		if not latch_moved:
+			operate_latch()
+		elif collar >= 0.66:
+			take_reading()
+		else:
+			unlatch()
+			bench_msg = "铜箍已松开，可以换晶石。"
+		return
 	if mode == "bench" and hand > 0 and down_x >= 0:
 		move_hand(x,y)
 		if dragging:
@@ -1052,15 +1211,22 @@ func key(k):
 		if k == "b" or k == "escape":
 			close_bench(false)
 		elif k == "space" or k == "enter":
-			if night == 6 and lamp_ready() or chapter == 2 and night == 0 and lens_ready():
+			if night == 6 and lamp_ready() or chapter == 2 and night == 0 and lens_ready() or priming and measured:
 				close_bench(true)
 			else:
 				take_reading()
+		return
+	if k == "f":
+		raise_wand()
+		return
+	if aiming and k == "escape":
+		aiming = false
 		return
 	if k == "b":
 		stop_walk()
 		bench()
 	elif k == "q":
+		aiming = false
 		toggle_device()
 	elif k == "r" and charted and device and tune():
 		show_other = not show_other
@@ -1068,7 +1234,9 @@ func key(k):
 		send_signal(k == "1")
 	elif k == "e" or k == "space" or k == "enter":
 		var i = near()
-		if i >= 0:
+		if aiming and is_device(i):
+			direct_light(i)
+		elif i >= 0:
 			stop_walk()
 			visit(i)
 		else:
@@ -1090,7 +1258,10 @@ func tap(x,y):
 			mode = saved
 		return
 	if mode == "reply" or mode == "talk":
-		if mode == "talk" and next_scene == "" and y > 506 and x >= 670 and x < 840:
+		if next_scene == "mirror" and y > 506 and x >= 650 and x < 840:
+			next_scene = ""
+			mode = "map"
+		elif mode == "talk" and next_scene == "" and y > 506 and x >= 670 and x < 840:
 			bench()
 		else:
 			proceed()
@@ -1102,9 +1273,19 @@ func tap(x,y):
 			stop_walk()
 			bench()
 		elif x > 550:
+			aiming = false
 			toggle_device()
+		elif x > 389:
+			raise_wand()
 		elif x < 250:
 			muted = not muted
+		return
+	if aiming:
+		for i in activators:
+			if abs(x-fx[i]) < 68 and abs(y-fy[i]+12) < 67 or abs(x-xs[i]) < 73 and abs(y-ys[i]) < 64:
+				direct_light(i)
+				return
+		aiming = false
 		return
 	if y > 533:
 		if device and x > 831:
@@ -1130,98 +1311,184 @@ func tap(x,y):
 			return
 	goto_point(min(1119,max(33,x)),min(511,max(92,y)),-1)
 
+var priming = false
+var clasped = true
+var collar = 1.0
+var latch_hand = false
+var latch_start = 0.0
+var latch_moved = false
+var latch_sound = -1.0
+
+func unlatch():
+	clasped = false
+	measured = false
+	spark = 0
+	latch_sound = -1.0
+	tone(235,0.09)
+
+func secure():
+	if not clasped:
+		clasped = true
+		latch_sound = 0.0
+
+func operate_latch():
+	if priming and available(5) > 0:
+		bench_msg = "把右下角的雪盐嵌进杖身。四个位置都能放。"
+		return
+	if clasped and measured:
+		unlatch()
+		bench_msg = "铜箍松开了。现在能换下晶石。"
+	else:
+		take_reading()
+
 func draw_meter(x,y,val,lit):
-	box(x-76,y-26,152,57,"#493646")
-	box(x-73,y-23,146,50,"#f7ddb0")
-	for i in range(11):
-		box(x-60+12*i,y-19,2,5+4*int(i%5 == 0),"#8d5f4e")
+	box(x-61,y-23,122,53,"#503023")
+	box(x-59,y-22,118,48,"#d19851")
+	box(x-56,y-19,112,42,"#ffe4a8")
+	for k in range(11):
+		box(x-50+10*k,y-17,2,4+4*int(k%5 == 0),"#8d5f4e")
 	var offset = 0.0
+	var s = "·"
 	if lit:
-		offset = 62*val/(abs(val)+80)
-	line(x,y+5,x+offset,y-18,3,"#aa4440")
-	var s = "—"
-	if lit:
+		offset = 51*val/(abs(val)+60)
 		s = display_num(val)
-	txt(s,x,y+22,17,ink,true)
+	line(x,y+1,x+offset,y-15,3,"#b33630")
+	dot(x,y,3,"#815044")
+	txt(s,x,y+18,16,ink,true)
 
 func draw_bench():
-	box(0,0,1152,648,"#170f20")
-	for i in range(16):
-		box(0,42*i,1152,39,["#402736","#45283b","#35212c"][i%3])
-		for j in range(5):
-			box((i*49+j*181)%1080,i*42+6+j*4,70,2,"#562f37")
-	panel(39,20,1073,353)
-	var tool_name = "四座验光匣"
-	var caption = "风车工坊    /    光从左往右走"
+	pic(2,0,0,1672,941,0,0,1152,648)
+	var tool_name = "随身光匣"
+	var caption = "轻按左侧的杖芯试光"
 	if foe > 0 or chapter < 2:
-		tool_name = "魔杖"
-		caption = "从左往右试光    /    不消耗回合"
+		tool_name = "白榆木杖"
+		caption = "把晶石嵌进杖身，向右推铜箍"
 	elif night == 6:
-		tool_name = "引航塔"
-		caption = "备用灯   /   前两座固定，末端调到 −25"
+		tool_name = "引航塔  ·  备用灯"
+		caption = "前两座固定    航道刻度 −25"
 	elif chapter == 2:
 		tool_name = "观灯镜"
 		caption = "试到零，带到桥上"
-	txt(tool_name,74,71,27,cream)
-	txt(caption,291,68,16,dim)
-	button(906,38,170,44,"手记   J",mint,false)
-	box(112,190,917,35,"#96573f")
-	box(112,195,917,6,gold)
-	box(112,212,917,8,"#643947")
-	dot(109,206,49,"#a46642")
-	dot(109,206,39,"#f8ac50")
-	star(109,206,25,cream)
-	txt("光源 100",110,286,17,gold,true)
+	panel(230,18,624,60)
+	txt(tool_name,254,57,23,cream)
+	txt(caption,630,55,17,gold,true)
+	button(920,27,166,44,"手记   J",cream,false)
 	var values = trace()
+	var elapsed_light = 1.42-spark
+	# Brass and willow body, with a separate physical latch at the tip.
+	for j in range(7):
+		box(101,184+j*7,895,8,["#331c21","#82462c","#e49c56","#8b4b31","#603425","#3c2121","#0e1b21"][j])
+	for k in range(43):
+		var x = 135+k*19
+		line(x,206,x+20,203+3*sin(k),2,"#52232b")
+	for j in range(5):
+		var x = 170+195*j
+		box(x,178,15,50,"#473029")
+		box(x+2,180,11,45,"#c3904f")
+		box(x+4,180,4,42,cream)
+	var value = 100.0
+	for j in range(5):
+		var u = 250+195*(j-1)
+		var end = u+195
+		if j == 0:
+			u = 110
+		if j == 4:
+			end = 1000
+		if abs(value) > 0.001 and measured and elapsed_light > 0.14*j:
+			var c = gold
+			if value < 0:
+				c = mint
+			line(u,203,end,203,7,c)
+			line(u,203,end,203,2,cream)
+			var f = t*1.5-int(t*1.5)
+			if value < 0:
+				f = 1.0-f
+			star(u+(end-u)*f,203,6,cream)
+		if j < 4:
+			value = values[j]
+	rim(109,204,43)
+	if measured:
+		dot(109,204,30,"#ffac39")
+	else:
+		dot(109,204,27,"#99552f")
+	bloom(109,204,26+sin(t*3)*6)
+	txt("杖芯",109,278,16,gold,true)
+	for i in range(5):
+		line(71+i*4,171-i*5,111,151,3,"#dea65d")
+		line(71+i*4,237+i*5,111,257,3,"#dea65d")
+	star(110,151,5,cream)
+	star(110,257,5,cream)
 	for j in range(4):
 		var x = 250+j*195
-		dot(x,207,54,"#9e5a38")
-		dot(x,203,52,gold)
-		dot(x,203,46,"#211932")
 		var i = sockets[j]
-		if i != 0 and from_socket != j:
-			jewel(i,x,200,6)
+		rim(x,204,48)
+		if i > 0 and from_socket != j:
+			jewel(i,x,204,5.3)
 		else:
-			txt(str(j+1),x,212,20,dim,true)
-		if hand > 0 or (snap > 0 and slot == j):
-			for k in range(8):
-				star(x+49*cos(t+k*0.785),203+49*sin(t+k*0.785),5,mint)
-		for side in [-1,1]:
-			box(x-6+side*38,195,12,22,gold)
+			dot(x,204,19,"#061521")
+			star(x,204,5+sin(t*3),dim)
+		var fastened = collar
 		var label = stones[i]
 		if night == 6 and j < 2:
+			fastened = 1
 			label += "  ·  固定"
-		txt(label,x,130,17,hues[i],true)
-		draw_meter(x,289,values[j],spark > 0 or measured)
-		if spark > 0 and abs(values[j]) > 0.001:
-			star(x+70+12*sin(t*12),204,9,gold)
-	dot(1010,206,53,"#815346")
-	dot(1010,206,46,"#182039")
-	txt("末端",1010,126,17,dim,true)
-	if measured:
-		txt(display_num(values[3]),1010,213,21,mint,true)
+		else:
+			if hand > 0 or (snap > 0 and slot == j):
+				for k in range(8):
+					star(x+52*cos(t+k*0.785),204+52*sin(t+k*0.785),5,mint)
+		for side in [-1,1]:
+			var claw = x+side*(53-fastened*23)
+			box(claw-6,190,12,28,"#65312b")
+			box(claw-5,190,10,22,"#d4984f")
+			box(claw-4,192,8,5,cream)
+		txt(label,x,137,17,hues[i],true)
+		draw_meter(x,293,values[j],measured and elapsed_light > 0.14*(j+1))
+	rim(1012,204,56)
+	box(972,195,80,18,"#080f23")
+	line(980,204,1044,204,3,"#945d3e")
+	var latch_x = 987+50*collar
+	dot(latch_x,204,23,"#75362c")
+	dot(latch_x,201,20,"#e99743")
+	dot(latch_x,198,16,"#ffdb88")
+	for k in range(3):
+		box(latch_x-8+k*7,190,3,17,"#92513b")
+	if not clasped:
+		txt("推紧铜箍  →",1011,134,17,gold,true)
+		star(1045,204,6+3*sin(t*6),cream)
 	else:
-		txt("—",1010,213,22,dim,true)
-	txt(bench_msg,577,355,17,cream,true)
-	panel(40,390,1072,130)
+		txt("铜箍已扣",1011,134,17,dim,true)
+	var reading = "末端   —"
+	if measured and elapsed_light > 0.6:
+		reading = "末端   "+display_num(values[3])
+	txt(reading,1012,300,18,cream,true)
+	txt(bench_msg,576,361,18,cream,true)
 	for i in range(1,6):
 		var x = 168+(i-1)*204
-		box(x-95,402,190,103,"#252943")
 		var count = available(i)-int(hand == i and from_socket < 0)
-		for j in range(count):
-			jewel(i,x+38*j-19*(count-1),427,2.8)
 		if stock[i] > 0:
-			txt(stones[i]+" ×"+str(count),x,473,17,hues[i],true)
-			txt(["","遮住强光","放大两倍","反向四分之一","开方后放大五倍","补"+display_num(quality[5]*100)+"格"][i],x,496,14,dim,true)
-		else:
-			txt("空格",x,461,16,dim,true)
+			box(x-88,390,176,112,"#734325")
+			box(x-86,392,172,108,"#c7955d")
+			box(x-83,395,166,102,"#212238")
+			for k in range(stock[i]):
+				var q = x+62*k-31*(stock[i]-1)
+				dot(q,426,27,"#0a1121")
+				if k < count:
+					jewel(i,q,426,4.2)
+			txt(stones[i]+"   "+str(count),x,470,17,hues[i],true)
+			txt(["","遮住强光","光加倍","转向，减弱","稳定强光","添亮"][i],x,490,14,dim,true)
+			if priming and i == 5 and count > 0:
+				star(x+45,422,7+4*sin(t*4),gold)
 	var primary = "断开光源，带出去听"
 	var close = "收起光匣   B"
-	if foe > 0:
-		primary = "装好，回到战斗"
+	if priming:
+		primary = "拿起魔杖"
+		close = "收起魔杖   B"
+	elif foe > 0:
+		primary = "拿起魔杖"
 		close = "返回   B"
 	elif chapter < 2:
-		primary = "装好魔杖"
+		primary = "带上魔杖"
+		close = "收起魔杖   B"
 	elif night == 6:
 		primary = "试试灯光"
 		close = "翻手记找线索   J"
@@ -1231,19 +1498,23 @@ func draw_bench():
 		primary = "试试镜片"
 		if lens_ready():
 			primary = "去旧石桥等船"
-	button(51,548,205,58,"点灯测量",gold,true)
+	var test_label = "点亮杖芯"
+	if not clasped:
+		test_label = "扣紧铜箍并试光"
+	button(51,548,205,58,test_label,gold, not measured)
 	button(274,548,209,58,"取下晶石",cream,false)
-	button(501,548,295,58,primary,mint,lamp_ready() or lens_ready())
+	button(501,548,295,58,primary,mint,measured)
 	button(816,548,282,58,close,dim,false)
 	if hand > 0:
-		jewel(hand,hx,hy-19,6)
+		jewel(hand,hx,hy-26,6)
+
 
 var measured = false
 func suggestion():
 	if night == 6:
 		return ["哪片晶石让你看见了塔光？","试着把吸光石放在粉晶后面，再补足亮度。","在第三座装吸光石，第四座装蜜珀，点灯。"][hint_level-1]
 	if chapter == 0:
-		return "去风车工坊帮忙，直接挥杖就能赶走绒翼兽。"
+		return "把雪盐拖入圆座，扣紧试光，拿起魔杖。"
 	if chapter == 1:
 		return ["去温室问葵姨，她经常赶这种蟹。","和它背甲同色的晶石也会让光反向。","装上青苔晶和蜜珀，挥杖。"][hint_level-1]
 	if chapter == 2:
@@ -1255,7 +1526,7 @@ func suggestion():
 	return ["有些声音会走，有些一直留在原地。","保留一片吸光石，在西岸找最强的读数。","到借书亭，用一片吸光石收听，送一次短光。"][hint_level-1]
 
 func draw_book():
-	box(0,0,1152,648,"#252034")
+	pic(2,0,0,1672,941,0,0,1152,648)
 	box(43,36,1066,571,"#a27953")
 	box(53,45,519,548,"#fff0cc")
 	box(580,45,519,548,"#f6e5bc")
@@ -1263,6 +1534,8 @@ func draw_book():
 	txt("验光记录",615,99,27,ink)
 	txt("最近六次",950,97,16,"#7d634c")
 	var lines = ["姐姐今晚第一次领船回港。","先去风车工坊帮小澄收风帆。","朝绒翼兽挥杖，试着把它赶跑。"]
+	if priming:
+		lines = ["给魔杖装回雪盐。","把右下角的白色晶石拖到圆座上。","再推紧右边的铜箍，试过光就能拿起来了。"]
 	if chapter == 1:
 		lines = ["去旧石桥，把灯线理好。","蜜珀能把光放大一倍。","脚下布好护阵，接下来三轮都能挡光。"]
 		if garden_tip:
@@ -1310,6 +1583,9 @@ func draw_book():
 	button(805,521,246,46,"合上   J",cream,false)
 
 func paint():
+	if mode == "talk" and strike > 0 and enemy_life < 1 and last_foe > 0:
+		draw_fight()
+		return
 	if mode == "harbor":
 		draw_harbor()
 		return
@@ -1334,7 +1610,11 @@ func paint():
 		timeword = "傍晚"
 	if charted and not twilight():
 		timeword = "次日清晨"
-	txt("归航夜    /    "+timeword,278,41,17,cream)
+	txt("归航夜  /  "+timeword,229,41,16,cream)
+	var act_label = "举杖   F"
+	if aiming:
+		act_label = "收杖   F"
+	button(395,10,149,42,act_label,gold,aiming)
 	var toggle_label = "收听   Q"
 	if chapter < 2:
 		toggle_label = "观灯镜  ·  未取"
@@ -1356,6 +1636,8 @@ func paint():
 			if struggled and not garden_tip:
 				task = "葵姨在温室赶过镜甲蟹。可以去问问她。"
 				action = "去温室"
+			elif garden_done:
+				task = "刚才镜子转过来了。带这根杖再去试试桥上的蟹。"
 			elif garden_tip:
 				task = "试试葵姨的办法。按 B 给杖装晶石，再去旧石桥。"
 		if chapter == 2:
@@ -1368,8 +1650,11 @@ func paint():
 			action = "打开收听"
 			if answer:
 				task = "归航夜   ·   你和维拉已经听到了彼此。"
+		if aiming:
+			task = "选一处试光。线轴、转镜、阅读灯、桥灯都能接住杖光。"
+			action = "收起魔杖"
 		txt(task,46,575,20,cream)
-		txt("点地点或用方向键移动    E 调查    J 查看记录和提示",46,609,15,dim)
+		txt("点地点移动    E 调查    F 举杖试光    J 翻手记",46,609,15,dim)
 		button(868,557,236,51,action,gold,true)
 	else:
 		txt("收听    "+display_num(meter()),44,576,19,mint)
@@ -1415,13 +1700,34 @@ func paint():
 			body_text = "你敲完最后一下，她停下来，把琴从长椅上抱到膝头，给你让出半个座位。|她在谱子的空白处写下自己的名字，又在旁边画了一面旗。|维拉。她画的那面旗，昨晚就飘在王宫上空。"
 			if not charted:
 				body_text = "你敲完最后一下，空座上响起了琴声。|你再敲一下，琴声又响了一次。|远处传来船笛。等姐姐回来，一定要带她来听。"
+		var person = -1
+		if last_contact == 0 or last_contact == 7 and not charted:
+			person = 3
+		if last_contact == 5:
+			person = 4
+		if last_contact == 2:
+			person = 5
+		if mode == "reply" and charted or show_other and last_contact == 3:
+			person = 7
+		elif charted and last_contact == 7:
+			person = 6
+		elif show_other:
+			person = -1
+		if person >= 0:
+			cast_pic(person,939,338,223)
 		txt(title_text,117,390,26,gold)
 		var words = body_text.split("|")
 		for i in range(len(words)):
 			txt(words[i],117,439+i*36,20,cream)
 		if mode == "talk" and next_scene == "":
 			button(671,521,163,47,"看光匣",gold,false)
-		button(851,521,178,47,"继续",mint,true)
+		var continued = "继续"
+		if next_scene == "mirror":
+			button(660,521,168,47,"等会儿再来",cream,false)
+			continued = "举杖试一试"
+		if next_scene == "puff":
+			continued = "接过魔杖"
+		button(851,521,178,47,continued,mint,true)
 
 # The village and the tower use the very same crystal chain as the wand.
 var chapter = 0
@@ -1447,11 +1753,20 @@ func talk(who,s,next = ""):
 	body_text = s
 
 func proceed():
+	strike = 0
 	var action = next_scene
 	next_scene = ""
 	mode = "map"
 	if action == "puff":
-		battle(1)
+		if available(5) == 0 and measured and clasped:
+			battle(1)
+		else:
+			priming = true
+			unlatch()
+			bench()
+	elif action == "mirror":
+		offered_help = true
+		raise_wand()
 	elif action == "crab":
 		battle(2)
 	elif action == "lens":
@@ -1481,6 +1796,7 @@ func flee():
 	flash("先回去想想办法。再来时体力会恢复。")
 
 func victory():
+	last_foe = foe
 	foe = 0
 	mode = "map"
 	if chapter == 0:
@@ -1488,10 +1804,13 @@ func victory():
 		stock[2] = 1
 		stock[3] = 1
 		quality[5] = 0.2
+		measured = false
+		hint_level = 0
 		talk("小澄   /   风车工坊","好了，风帆能转了。等我接完这根线就去桥上找你。|给你一片蜜珀、一片青苔晶。我还把那块雪盐换成了成色好的。|你先到旧石桥看看，灯线好像又被什么压住了。")
 	elif chapter == 1:
 		chapter = 2
 		stock[1] = 2
+		hint_level = 0
 		sockets = [0,0,0,0]
 		measured = false
 		talk("小澄   /   旧石桥","赶上了！你姐的船该过海岬了。你替我看着，我去接灯。|我把杖上的石头收回匣子了。垫一片吸光石，别让塔光晃了眼。|点灯试一下，末端的表指到零就好。","lens")
@@ -1511,6 +1830,7 @@ func play_turn(action):
 	else:
 		var out = beam(100.0,0.0)
 		# Only living creatures are met before the accident.
+		last_beam = out[0]
 		var hit = out[0]
 		if foe == 2:
 			hit *= -0.5
@@ -1549,53 +1869,38 @@ func bar(x,y,w,value,cap,c):
 	box(x+2,y+2,(w-4)*min(1.0,max(0.0,value/cap)),10,c)
 
 func draw_fight():
-	box(0,0,1152,648,"#182039")
-	for j in range(13):
-		box(0,30*j,1152,31,["#273e63","#31517e","#416894","#5387a5","#75abae","#91c5b5","#bee4bc","#f9db9e","#f7bc7d","#75a981","#5a986f","#497e6c","#305665"][j])
-	for j in range(25):
-		pine(j*52,345+8*sin(j),6+j%4,"#315769","#386c69")
-	if foe == 1:
-		mill(563,299)
-	for i in range(36):
-		box(i*33,348,32,84,"#9b5545")
-		box(i*33,352,31,62,"#dea167")
-		box(i*33+8,364+i%3*9,16,4,"#bf724d")
-	var y = 339+sin(t*3)*8
-	sprite(hero,234,365,7)
-	if ward > 0:
-		for j in range(16):
-			star(232+87*cos(t+j*0.393),319+62*sin(t+j*0.393),6,mint)
-	if foe == 1:
-		var flap = 24*sin(t*12)
-		for side in [-1,1]:
-			dot(845+side*82,y-58+flap,46,"#ae8bc5")
-			dot(845+side*86,y-65+flap,32,"#ffe5c7")
-		for k in range(8):
-			dot(845+39*cos(k*0.785),y-42+39*sin(k*0.785),32,cream)
-		dot(845,y-42,48,"#e8ac70")
-		for i in [-1,1]:
-			dot(845+18*i,y-44,7,ink)
-	else:
-		for i in [-1,1]:
-			for j in range(3):
-				line(846+45*i,y-16,846+i*(66+25*j),y+25-7*j,12,"#c95f4c")
-			var claw = y-53
-			if turn%3 == 1:
-				claw -= 61+5*sin(t*11)
-			line(846+59*i,y-20,846+113*i,claw,15,"#eb8158")
-			dot(846+113*i,claw,32,"#ab4248")
-			dot(846+115*i,claw-5,26,"#f98762")
-			box(840+115*i,claw-31,11,22,"#385869")
-		dot(846,y-45,78,"#164949")
-		dot(846,y-50,69,"#297f70")
-		jewel(3,846,y-78,7)
-		box(773,y-40,146,45,"#e3704c")
-		for i in [-1,1]:
-			dot(846+i*28,y-25,11,cream)
-			dot(842+i*28,y-25,6,ink)
+	pic(1,0,946,1145,428,0,0,1152,440)
+	box(0,440,1152,208,"#0c1a2b")
+	var pose = 0
 	if strike > 0:
-		line(286,270,773,y-32,strike*21,gold)
-		star(776,y-32,31*strike+4,cream)
+		pose = 2
+	if ward > 0:
+		draw_field(224,357,123,mint)
+	cast_pic(pose,229,367+sin(t*2)*2,183)
+	for j in range(4):
+		if sockets[j] > 0:
+			if pose == 0:
+				jewel(sockets[j],268+3*j,303-9*j+sin(t*2)*2,0.92)
+			else:
+				jewel(sockets[j],279+j*6,265-j*4,0.89)
+	var y = 335+sin(t*3.2)*9
+	var kind = foe
+	if kind == 0:
+		kind = last_foe
+	if kind == 1:
+		cast_pic(8+int(t*4)%2,845,y,199)
+	else:
+		var lifted = int(turn%3 == 1)
+		cast_pic(10+lifted,846,365+sin(t*3)*2,231)
+		star(837,233,6+4*sin(t*4),cream)
+	if strike > 0:
+		var c = gold
+		if last_beam < 0:
+			c = mint
+		light_path(305,244,795,270,1.0-strike/0.38,c)
+	if ward > 0:
+		for j in range(8):
+			star(235+104*cos(t+j*0.785),286+sin(t+j*0.785)*76,4,mint)
 	panel(25,21,340,108)
 	txt("你     "+str(life)+" / 80",50,60,21,cream)
 	txt("护阵  "+str(ward)+" 回合",220,59,16,mint)
@@ -1604,7 +1909,7 @@ func draw_fight():
 	var label = "绒翼兽"
 	var cap = 135.0
 	var intent = "正要扑过来   12"
-	if foe == 2:
+	if kind == 2:
 		label = "镜甲蟹"
 		cap = 24.0
 		intent = "举起一只钳子   12"
@@ -1612,7 +1917,8 @@ func draw_fight():
 			intent = "双钳扬起   18 × 4   先布阵！"
 	txt(label+"    "+display_num(enemy_life),730,60,22,cream)
 	bar(730,81,365,enemy_life,cap,red)
-	txt(intent,912,161,19,gold,true)
+	box(775,139,276,32,"#141c33ec")
+	txt(intent,912,161,17,gold,true)
 	panel(25,438,1100,177)
 	txt(battle_note,55,478,18,cream)
 	txt("下一步   "+intent,56,509,17,gold)
@@ -1654,58 +1960,13 @@ func set_night(n):
 		device = true
 		charted = true
 		clock = 0
+		last_contact = 7
 		mode = "map"
 		talk("姐姐   /   返航后的清晨","还好你把灯点起来了。你看，我都没来得及把帆收好。|……你昨晚看见一座城？等一下，我把海图拿来。|你先把它画下来。这里往东，海图上什么都没有。")
 
 func next_night():
 	if night == 1 or night == 2 or night == 3 or night == 4 or night == 5 or night == 7:
 		set_night(night+1)
-
-func spire(x,y,w,h):
-	box(x-w,y-h,2*w,h,"#244064")
-	box(x-w,y-h,w,h,"#366689")
-	box(x-w,y-h,3,h,"#92eddf")
-	for j in range(10):
-		var q = (11-j)*(w+6)/11.0
-		box(x-q,y-h-5*j,2*q,6,"#4286a7")
-		box(x-q,y-h-5*j,q,3,mint)
-	for k in range(int(h/21)):
-		box(x-6,y-h+10+21*k,5,11,"#fff5ac")
-		box(x+5,y-h+10+21*k,4,11,"#6bcdd7")
-	star(x,y-h-51,6+sin(t*2+x)*3,cream)
-
-func kingdom():
-	var rise = min(1.0,scene_time/1.8)
-	if night == 5:
-		rise = 1.0
-	for j in range(31):
-		var x = 95+j*32
-		var h = 33+(j*59)%88+73*sin(j*0.1)
-		if j < int(rise*34):
-			box(x,322-h,32,h,"#234766")
-			for k in range(5):
-				box(x+10,330-h+13*k,5,7,"#78afbd")
-	for j in range(11):
-		if rise*12 > abs(j-5)*1.4:
-			spire(548+(j-5)*74,320,20+(j%3)*4,80+18*(j%4)+int(62*cos((j-5)*0.48)))
-	if rise > 0.29:
-		for k in [-1,1]:
-			spire(548+64*k,310,25,167)
-		spire(548,309,35,207)
-		line(548,58,548,29,3,cream)
-		for j in range(10):
-			box(550+4*j,31+3*sin(t*2+j*0.4),5,17-j,"#d595df")
-		for j in range(25):
-			box(232+j*27,269,27,5,mint)
-			box(232+j*27,274,26,47,"#1a3157")
-			box(237+j*27,282,16,33,"#30547a")
-			box(241+j*27,290,7,20,"#9efeeb")
-		for i in range(17):
-			var xx = 174+i*48
-			star(xx,251+18*sin(i*2),3+4*abs(sin(t*2-i)),gold)
-	for j in range(76):
-		if j/76.0 < rise:
-			star(141+(j*113)%815,85+(j*j*71)%188-8*sin(t+j),2+sin(t+j),mint)
 
 func sail(x,y,z,flag):
 	var h = y+3*sin(t+x)
@@ -1725,39 +1986,16 @@ func draw_harbor():
 	var lens = (night == 3 or night == 5) and tune()
 	var on = night == 1 or night == 7
 	var storm = night != 1 and night != 7
-	for j in range(32):
-		box(0,j*10,1152,11,["#0c1029","#121937","#19204a","#212858","#2c356b","#404374","#65507d","#955c7d"][int(j/4)])
-	dot(844,105,49,"#525275")
-	dot(844,105,41,"#ffe4a5")
-	for j in range(123):
-		star((j*19)%1152,(j*139)%231,1+abs(sin(t+j))*1.5,dim)
-	if storm:
-		for k in range(29):
-			dot((k*71+int(t*18))%1300-75,24+37*sin(k*3.8),58+16*cos(k), "#1a213d")
-	for j in range(150):
-		var h = 281+13*sin(j*0.19)+15*sin(j*0.082)
-		box(j*8,h,8,323-h,"#131c39")
-	if storm:
-		box(0,0,1152,320,"#0a153e59")
-	for j in range(6):
-		var coast_x = 304+149*j
-		var coast_y = 276+12*sin(j)
-		box(coast_x-6,coast_y,12,320-coast_y,"#141a35")
-		if on:
-			star(coast_x,coast_y,8,gold)
-			line(coast_x,coast_y,coast_x+67,coast_y+17,5,"#ffc47b95")
 	if lens:
-		kingdom()
-	box(0,320,1152,168,"#102342")
-	for j in range(218):
-		var y = 322+(j*29)%161
-		var x = (j*107)%1152+9*sin(j+t*1.4)
-		var c = "#244161"
-		if lens and abs(x-553)<395 and j%3 == 0:
-			c = "#55979e"
-		if on and abs(x-192)<82 or abs(x-840)<27:
-			c = "#c59a72"
-		box(x,y,4+(j*47)%31,2+j%3,c)
+		pic(1,0,473,1145,470,0,0,1152,481)
+		for j in range(57):
+			star(257+j*15,96+(j*j*7)%226,1+2*abs(sin(t*2+j)),cream)
+	else:
+		pic(1,0,0,1145,471,0,0,1152,481)
+	for j in range(77):
+		var y = 323+(j*29)%153
+		var x = 300+(j*91)%882+9*sin(j+t*1.4)
+		box(x,y,3+j%15,1,"#bce8ff70")
 	for i in range(8):
 		var start = 466+i*85
 		if night == 7:
@@ -1767,31 +2005,11 @@ func draw_harbor():
 	if night == 7:
 		lead -= min(4.5,scene_time)*61
 	sail(lead,417,3,true)
-	for j in range(12):
-		box(0,392+8*j,228+17*j,9,"#0c132b")
-	for j in range(24):
-		var w = 26+int(j/3)
-		box(162-w,168+j*10,w*2,11,"#78627a")
-		box(162-w,168+j*10,w,11,"#b48786")
-		if j%5 == 0:
-			box(154,164+j*10,12,20,ink)
-	box(117,154,90,14,"#232040")
-	box(131,104,62,50,"#322b4a")
-	for j in range(8):
-		box(119+5*j,100-j*5,86-10*j,6,"#844759")
-	if night != 1:
-		line(158,171,175,193,5,ink)
-		line(175,193,163,206,4,ink)
-		line(163,206,189,224,4,ink)
 	if on or lens:
-		var glow = gold
-		if lens:
-			glow = mint
-		for j in range(31):
-			box(160+j*32,126-j*2+6*sin(t),33,9+j*6,"#ffe09926")
-		dot(162,128,41,"#ffde8366")
-		dot(162,128,25,glow)
-		star(162,128,32,cream)
+		bloom(156,125,48+3*sin(3*t))
+		star(156,125,21,cream)
+		for j in range(52):
+			box(161+j*19,124-j+6*sin(t),20,6+j*4,"#fff39a1a")
 	if storm:
 		for k in range(136):
 			var x = 1180-(k*61+int(t*162))%1210
@@ -1803,13 +2021,16 @@ func draw_harbor():
 			line(265,62,166,112,4,cream)
 			box(0,0,1152,482,"#dbd8ff44")
 	if lens:
-		for j in range(24):
-			var w = 147-6*j
-			box(0,10*j,w,11,ink)
-			box(1152-w,10*j,w,11,ink)
-			box(0,474-10*j,w,11,ink)
-			box(1152-w,474-10*j,w,11,ink)
-	sprite(hero,268,449,4)
+		for j in range(22):
+			var w = 6*j
+			box(0,206-9*j,w,10,"#0a1028dc")
+			box(1152-w,206-9*j,w,10,"#0a1028dc")
+			box(0,276+9*j,w,10,"#0a1028dc")
+			box(1152-w,276+9*j,w,10,"#0a1028dc")
+			box(w,206-9*j,3,9,gold)
+			box(1152-w,206-9*j,3,9,gold)
+	else:
+		cast_pic(0,205,410,82)
 	box(0,480,1152,168,ink)
 	box(0,480,1152,3,gold)
 	var head = "夏末   /   船队归港"

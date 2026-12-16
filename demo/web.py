@@ -1,4 +1,6 @@
 """Build the standalone browser edition from the selected chapter's portable subset."""
+import base64
+import json
 import re
 import sys
 from pathlib import Path
@@ -46,4 +48,9 @@ for raw in src.splitlines():
     out.append('    '*indent+s)
 out.extend('}'*depth)
 page = (folder / build[1]).read_text().replace('/*CHAPTER*/','\n'.join(out))
+if build[0] == 'Echo.gd':
+    names = ['town', 'coast', 'workshop', 'cast']
+    embedded = [base64.b64encode((folder / 'art' / (name + '.webp')).read_bytes()).decode('ascii')
+                for name in names]
+    page = page.replace('/*ASSET_DATA*/', json.dumps(embedded))
 Path(build[2]).write_text(page)
