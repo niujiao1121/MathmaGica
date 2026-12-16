@@ -1,6 +1,14 @@
+# 风车渡的末班船
+
+当前默认场景为 Mill.tscn。根目录 MathmaGica-Mill.html 可离线运行。点击地点或使用方向键移动，E 互动，B 调整法杖。无存档、无联网记录。
+
+开发者可阅读 [试玩观察说明](PLAYTEST.md)。在根目录执行 `godot --headless --script demo/mill_test.gd` 验证流程，`python3 demo/web.py` 构建网页版。
+
+以下是保留的上一版原型。
+
 # 渡口的灯
 
-在 Godot 4 打开根目录的 project.godot，按 F5。原型地图保留在 game.tscn。也可下载仓库根目录的 MathmaGica.html，直接用桌面浏览器打开，无需服务器。横屏操作更方便。
+在 Godot 4 打开根目录的 project.godot，直接运行 demo/Chapter.tscn。原型地图保留在 game.tscn。也可下载仓库根目录的 MathmaGica.html，直接用桌面浏览器打开，无需服务器。横屏操作更方便。
 
 点地点移动，点对话继续。回村可休息。战斗中先选杖孔，再点晶石。守护能挡下一击并恢复生命与魔力。可以撤离、回村或在旧观星台试灯。本章不自动保存。
 
@@ -21,7 +29,7 @@ Chapter.gd 管理本章状态、结算和程序绘制的像素画。PORTABLE 标
 
 ```sh
 godot --headless --script demo/test.gd
-python3 demo/web.py
+python3 demo/web.py --discovery
 ```
 
 web.py 将本章用到的语法和绘图调用转换到 Canvas 运行，生成根目录的单文件试玩版。转换仅支持当前使用的语法子集。网页外壳还提供合成音效。使用包含简体中文的系统字体。原工程的战斗脚本和场景独立保留。
