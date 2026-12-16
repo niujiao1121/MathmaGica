@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MathmaGica · 渡口的灯</title>
+<style>
+*{margin:0}body{background:#090d1d;display:grid;place-items:center;height:100dvh;overflow:hidden}
+canvas{width:min(100vw,177.7778dvh);height:auto;touch-action:none;cursor:pointer;user-select:none}
+</style><canvas width="1152" height="648" aria-label="渡口的灯，点击地点或空格前往目标"></canvas><script>
+"use strict";
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const {sin,cos,max,min,sqrt,abs,round}=Math, int=Math.trunc,str=String,len=a=>a.length;
+function range(a,b){if(b===undefined){b=a;a=0}return Array.from({length:b-a},(_,i)=>i+a)}
+function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(round(x),round(y),w,h)}
+function dot(x,y,r,c){ctx.beginPath();ctx.fillStyle=c;ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function line(x,y,u,v,w,c){ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()}
+function txt(s,x,y,size,c,center=false){ctx.font='600 '+size+'px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';ctx.fillStyle=c;ctx.textAlign=center?'center':'left';ctx.fillText(s,round(x),round(y))}
+/*CHAPTER*/
+let audio;
+function chime(){
+ try{
+ audio??=new AudioContext();
+ if(audio.state==='suspended')audio.resume();
+ const now=audio.currentTime;
+ const notes=lock>0?[330,440,660]:mode==='end'?[392,494,587,784]:mode==='talk'?[523,659]:[440+slot*110];
+ notes.forEach((n,i)=>{const o=audio.createOscillator(),g=audio.createGain(),u=now+i*.09;
+ o.frequency.value=n;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.045,u);
+ g.gain.exponentialRampToValueAtTime(.0001,u+.42);o.start(u);o.stop(u+.44)});
+ }catch{}
+}
+canvas.onpointerdown=e=>{e.preventDefault();const r=canvas.getBoundingClientRect();tap((e.clientX-r.left)*1152/r.width,(e.clientY-r.top)*648/r.height);chime()};
+onkeydown=e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key===' '?'space':e.key.toLowerCase();if(['space','enter','g','tab','0','1','2','3','escape'].includes(k)){e.preventDefault();key(k);chime()}};
+let last=performance.now();
+function draw(now){tick(min(.05,(now-last)/1000));last=now;paint();requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+</script></html>
