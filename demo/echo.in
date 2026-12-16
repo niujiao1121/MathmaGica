@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MathmaGica · 归航夜</title>
+<style>
+*{margin:0}body{background:#090d1d;display:grid;place-items:center;height:100dvh;overflow:hidden}
+canvas{width:min(100vw,177.7778dvh);height:auto;touch-action:none;cursor:pointer;user-select:none}
+</style><canvas width="1152" height="648" aria-label="归航夜，方向键移动，E互动，B光匣，J手记"></canvas><script>
+"use strict";
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const {sin,cos,max,min,sqrt,abs,round}=Math, int=Math.trunc,str=String,len=a=>a.length;
+function range(a,b){if(b===undefined){b=a;a=0}return Array.from({length:b-a},(_,i)=>i+a)}
+function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(round(x),round(y),w,h)}
+function dot(x,y,r,c){ctx.beginPath();ctx.fillStyle=c;ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function line(x,y,u,v,w,c){ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()}
+function txt(s,x,y,size,c,center=false){ctx.font='600 '+size+'px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';ctx.fillStyle=c;ctx.textAlign=center?'center':'left';ctx.fillText(s,round(x),round(y))}
+/*CHAPTER*/
+let audio,until=0,sampleIndex=0;
+function soundscape(){
+ if(!audio || audio.state!=='running') return;
+ until=Math.max(until,audio.currentTime+.006);
+ while(until<audio.currentTime+.13){
+   const buf=audio.createBuffer(1,960,12000),samples=buf.getChannelData(0);
+   for(let i=0;i<samples.length;i++)samples[i]=ambience(sampleIndex++/12000);
+   const src=audio.createBufferSource();src.buffer=buf;src.connect(audio.destination);src.start(until);
+   until+=buf.duration;
+ }
+}
+function chime(){
+ try{
+ if(muted)return;
+ audio??=new AudioContext();
+ if(audio.state==='suspended')audio.resume();
+ soundscape();
+ const now=audio.currentTime;
+ const notes=mode==="bench"&&snap>0?[880,1320]:mode==='reply'?[392,494,587,784]:mode==='talk'?[523,659]:mode==='bench'?[440+slot*110]:[230];
+ notes.forEach((n,i)=>{const o=audio.createOscillator(),g=audio.createGain(),u=now+i*.09;
+ o.frequency.value=n;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.025,u);
+ g.gain.exponentialRampToValueAtTime(.0001,u+.42);o.start(u);o.stop(u+.44)});
+ }catch{}
+}
+function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*1152/r.width,(e.clientY-r.top)*648/r.height]}
+let pointer=null;
+canvas.onpointerdown=e=>{if(pointer!==null || e.button!==0)return;e.preventDefault();pointer=e.pointerId;canvas.setPointerCapture(pointer);press_at(...point(e));chime()};
+canvas.onpointermove=e=>{if(e.pointerId===pointer)move_hand(...point(e))};
+canvas.onpointerup=e=>{if(e.pointerId!==pointer)return;release_at(...point(e));pointer=null;if(snap>0)chime()};
+canvas.onpointercancel=()=>{loose();pointer=null};
+onkeydown=e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key===' '?'space':e.key.toLowerCase();if(['space','enter','b','e','m','j','q','r','1','2','escape'].includes(k)){e.preventDefault();key(k);chime()}};
+let last=performance.now();const keys=new Set();addEventListener("keydown",e=>(keys.add(e.key.toLowerCase()),audio||chime()));addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));addEventListener("blur",()=>keys.clear());const down=(a,b)=>Number(keys.has(a)||keys.has(b));
+function draw(now){move_axis(down("d","arrowright")-down("a","arrowleft"),down("s","arrowdown")-down("w","arrowup"),min(.05,(now-last)/1000));tick(min(.05,(now-last)/1000));last=now;paint();soundscape();requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+</script></html>

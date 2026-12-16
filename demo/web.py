@@ -1,11 +1,15 @@
-"""Build the standalone browser edition from Mill.gd's portable subset."""
+"""Build the standalone browser edition from the selected chapter's portable subset."""
 import re
 import sys
 from pathlib import Path
 
 folder = Path(__file__).parent
-legacy = '--discovery' in sys.argv
-src = (folder / ('Chapter.gd' if legacy else 'Mill.gd')).read_text().split('# PORTABLE')[1]
+build = ('Echo.gd', 'echo.in', 'MathmaGica-Echo.html')
+if '--discovery' in sys.argv:
+    build = ('Chapter.gd', 'shell.in', 'MathmaGica.html')
+elif '--mill' in sys.argv:
+    build = ('Mill.gd', 'mill.in', 'MathmaGica-Mill.html')
+src = (folder / build[0]).read_text().split('# PORTABLE')[1]
 src = src.replace("= [\n", "= [").replace(",\n\t\"", ",\"").replace("\n]", "]")
 out = []
 depth = 0
@@ -18,8 +22,8 @@ for raw in src.splitlines():
         depth -= 1
         out.append('    '*depth+'}')
     s = re.sub(r'\bvar ', 'let ', s)
-    s = s.replace(' and ', ' && ').replace(' or ', ' || ').replace(' not ', ' !')
-    s = s.replace("records.append(", "records.push(")
+    s = s.replace(' and ', ' && ').replace(' or ', ' || ').replace(' not ', ' !').replace('(not ', '(!')
+    s = s.replace(".append(", ".push(")
     if s.endswith(':'):
         s = s[:-1]
         if s.startswith('func '):
@@ -41,5 +45,5 @@ for raw in src.splitlines():
         s += ';'
     out.append('    '*indent+s)
 out.extend('}'*depth)
-page = (folder/('shell.in' if legacy else 'mill.in')).read_text().replace('/*CHAPTER*/','\n'.join(out))
-Path('MathmaGica.html' if legacy else 'MathmaGica-Mill.html').write_text(page)
+page = (folder / build[1]).read_text().replace('/*CHAPTER*/','\n'.join(out))
+Path(build[2]).write_text(page)

@@ -1,8 +1,27 @@
+# 归航夜
+
+这是当前分支的默认试玩章节。下载根目录的 MathmaGica-Echo.html，保存后用浏览器打开，也可以用 Godot 4 打开项目运行 demo/Echo.tscn。无需联网。建议横屏。刷新会重新开始。
+
+姐姐今晚第一次领船回家。去风车工坊找小澄，路上遇到麻烦可以先回来问问其他人。
+
+点击地点移动和交谈。地图上也可以用方向键或 WASD 移动，E 调查。B 打开晶石匣，J 翻开手记，M 切换声音。晶石可以拖动，也可以先点晶石、再点铜座。拖回下方即可卸下。其余操作跟随画面上的按钮。
+
+[设计总结和试玩观察](MathmaGica-Design.md) 包含剧情与解法。给第一次玩的朋友只发 HTML 即可。
+
+在仓库根目录执行以下命令进行回归测试和构建。
+
+```sh
+godot --headless --script demo/echo_test.gd
+python3 demo/web.py
+```
+
+Echo.gd 同时提供 Godot 逻辑和网页端的可移植代码。echo.in 提供浏览器输入、声音及 Canvas 绘制接口。以下两个旧章节继续保留。
+
 # 风车渡的末班船
 
-当前默认场景为 Mill.tscn。根目录 MathmaGica-Mill.html 可离线运行。点击地点或使用方向键移动，E 互动，B 展开或收起法杖，M 开关环境声。把晶石从匣中拖到铜座，或先点晶石再点铜座。把杖上的晶石拖回匣中可卸下，拖到另一个座可交换。试光后扣紧铜箍。无存档、无联网记录。
+本版场景为 Mill.tscn。根目录 MathmaGica-Mill.html 可离线运行。点击地点或使用方向键移动，E 互动，B 展开或收起法杖，M 开关环境声。把晶石从匣中拖到铜座，或先点晶石再点铜座。把杖上的晶石拖回匣中可卸下，拖到另一个座可交换。试光后扣紧铜箍。无存档、无联网记录。
 
-开发者可阅读 [试玩观察说明](PLAYTEST.md)。在根目录执行 `godot --headless --script demo/mill_test.gd` 验证流程，`python3 demo/web.py` 构建网页版。
+开发者可阅读 [试玩观察说明](PLAYTEST.md)。在根目录执行 `godot --headless --script demo/mill_test.gd` 验证流程，`python3 demo/web.py --mill` 构建网页版。
 
 以下是保留的上一版原型。
 
