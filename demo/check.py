@@ -43,13 +43,28 @@ def check_routes():
     print(f'Plan only: {len(towns | extra)} nodes, {len(edges)} single-road detours OK')
 
 
+def ignored_in_index(root):
+    # Give Git only the indexed .gitignore files, including nested overrides.
+    # --exclude-standard would also apply personal and .git/info/exclude rules.
+    with tempfile.TemporaryDirectory() as directory:
+        rules = subprocess.check_output(
+            ['git', 'ls-files', '-z', '--', '.gitignore', '*/.gitignore'], cwd=root)
+        if rules:
+            subprocess.run(
+                ['git', 'checkout-index', '--ignore-skip-worktree-bits',
+                 '--prefix=' + Path(directory).as_posix() + '/', '-z', '--stdin'],
+                cwd=root, input=rules, check=True)
+        return subprocess.check_output(
+            ['git', '--work-tree=' + directory, 'ls-files', '-ci',
+             '--exclude-per-directory=.gitignore'], cwd=root, text=True)
+
+
 def main():
     if (ROOT / '.git').exists():
-        tracked = subprocess.check_output(
-            ['git', 'ls-files', '-ci', '--exclude-standard'],
-            cwd=ROOT, text=True)
+        tracked = ignored_in_index(ROOT)
         if tracked:
             sys.exit('Ignored files in Git index:\n' + tracked)
+        subprocess.run([sys.executable, '-B', 'demo/test_index.py'], cwd=ROOT, check=True)
     check_routes()
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name)

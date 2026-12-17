@@ -8,6 +8,8 @@
 | `python3 demo/web.py --all --linked` | build/ 下四份本地预览及所需图集 |
 | `python3 demo/check.py` | 在临时目录重建、校验并测试，不写入 build/ 或 dist/。另需 Godot 4 和 Node.js |
 
+在 Git 仓库内，检查脚本按暂存区内各级 `.gitignore` 检查全部已跟踪路径，排除个人配置、`.git/info/exclude` 和未暂存的规则改动。可运行 `python3 -B demo/test_index.py` 单独验证这些场景。游戏构建和回归仍使用工作区源码。无 Git 元数据的源码包跳过索引检查和相关测试。
+
 Git 不跟踪上述两个目录。开发时修改源码和输入资源，勿手改成品。分发前从干净提交重建，可用 `git rev-parse HEAD` 和 `sha256sum dist/*.html` 记录版本与校验值。历史仓库版可从 [e4ad0c8](https://github.com/niujiao1121/MathmaGica/tree/e4ad0c87943cc02c0890b7772e48ae2a60acdb2c) 整体取回，旧版外链页面需保留同版本 demo 目录。
 
 # 归航夜
