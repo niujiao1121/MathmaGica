@@ -534,14 +534,6 @@ func river():
 			cast_pic(8+int(t*4)%2,154,152+3*sin(t*4),62)
 		if chapter == 1:
 			cast_pic(10+int(t*0.9)%2,726,294,76)
-		for i in range(8):
-			var y = ys[i]+13
-			var w = 71
-			if len(names[i]) > 3:
-				w = 87
-			box(xs[i]-w/2,y,w,25,"#142335e6")
-			box(xs[i]-w/2+2,y+24,w-4,1,"#f0bd74")
-			txt(names[i],xs[i],y+18,15,cream,true)
 	if device and sensed():
 		draw_field(px,py-4,25+int(t*22)%21,mint)
 	var bob = 0.0
@@ -1240,7 +1232,7 @@ func key(k):
 			stop_walk()
 			visit(i)
 		else:
-			flash("靠近地点按 E，或者直接点地名。")
+			flash("靠近人物或地点按 E。")
 
 func tap(x,y):
 	if mode == "harbor":
@@ -1258,27 +1250,15 @@ func tap(x,y):
 			mode = saved
 		return
 	if mode == "reply" or mode == "talk":
-		if next_scene == "mirror" and y > 506 and x >= 650 and x < 840:
+		if next_scene == "mirror" and y > 560 and x >= 650 and x < 840:
 			next_scene = ""
 			mode = "map"
-		elif mode == "talk" and next_scene == "" and y > 506 and x >= 670 and x < 840:
+		elif mode == "talk" and next_scene == "" and y > 560 and x >= 670 and x < 840:
 			bench()
 		else:
 			proceed()
 		return
-	if y < 65:
-		if x > 951:
-			open_book()
-		elif x > 754:
-			stop_walk()
-			bench()
-		elif x > 550:
-			aiming = false
-			toggle_device()
-		elif x > 389:
-			raise_wand()
-		elif x < 250:
-			muted = not muted
+	if y < 65 or y > 533:
 		return
 	if aiming:
 		for i in activators:
@@ -1286,24 +1266,6 @@ func tap(x,y):
 				direct_light(i)
 				return
 		aiming = false
-		return
-	if y > 533:
-		if device and x > 831:
-			send_signal(x < 987)
-		elif charted and device and x > 600 and tune():
-			show_other = not show_other
-		elif not device and x > 850:
-			if charted:
-				toggle_device()
-			elif chapter == 0:
-				goto_point(xs[0],ys[0],0)
-			elif chapter == 1 and struggled and not garden_tip:
-				goto_point(xs[5],ys[5],5)
-			elif chapter == 2 and not lens_ready():
-				stop_walk()
-				bench()
-			else:
-				goto_point(xs[7],ys[7],7)
 		return
 	for i in range(len(xs)):
 		if abs(xs[i]-x)<76 and abs(y-ys[i]+22)<68:
@@ -1599,102 +1561,29 @@ func paint():
 		draw_book()
 		return
 	river()
-	box(0,0,1152,65,ink)
-	txt("风车渡",29,42,25,gold)
-	var s = "声音   M"
-	if muted:
-		s = "静音   M"
-	txt(s,139,41,15,dim)
-	var timeword = "午后"
-	if twilight():
-		timeword = "傍晚"
-	if charted and not twilight():
-		timeword = "次日清晨"
-	txt("归航夜  /  "+timeword,229,41,16,cream)
-	var act_label = "举杖   F"
-	if aiming:
-		act_label = "收杖   F"
-	button(395,10,149,42,act_label,gold,aiming)
-	var toggle_label = "收听   Q"
-	if chapter < 2:
-		toggle_label = "观灯镜  ·  未取"
-	if device:
-		toggle_label = "收听中   Q"
-	button(555,10,181,42,toggle_label,mint,device)
-	var gear_label = "光匣   B"
-	if chapter < 2:
-		gear_label = "魔杖   B"
-	button(761,10,177,42,gear_label,gold,false)
-	button(955,10,169,42,"手记   J",cream,false)
-	panel(20,536,1112,94)
-	if not device:
-		var task = "姐姐今晚第一次领船回家。先去风车工坊帮小澄。"
-		var action = "去找小澄"
-		if chapter == 1:
-			task = "去旧石桥看看，什么压住了灯线？"
-			action = "去旧石桥"
-			if struggled and not garden_tip:
-				task = "葵姨在温室赶过镜甲蟹。可以去问问她。"
-				action = "去温室"
-			elif garden_done:
-				task = "刚才镜子转过来了。带这根杖再去试试桥上的蟹。"
-			elif garden_tip:
-				task = "试试葵姨的办法。按 B 给杖装晶石，再去旧石桥。"
-		if chapter == 2:
-			task = "装好观灯镜，去桥上接姐姐。"
-			action = "装观灯镜"
-			if lens_ready():
-				action = "去旧石桥"
-		if charted:
-			task = "用昨晚的镜片，找找另一边的声音。"
-			action = "打开收听"
-			if answer:
-				task = "归航夜   ·   你和维拉已经听到了彼此。"
-		if aiming:
-			task = "选一处试光。线轴、转镜、阅读灯、桥灯都能接住杖光。"
-			action = "收起魔杖"
-		txt(task,46,575,20,cream)
-		txt("点地点移动    E 调查    F 举杖试光    J 翻手记",46,609,15,dim)
-		button(868,557,236,51,action,gold,true)
-	else:
-		txt("收听    "+display_num(meter()),44,576,19,mint)
-		var l = min(18,int(abs(meter())*0.6))
-		for j in range(18):
-			var tone_c = "#384263"
-			if j < l:
-				tone_c = mint
-			box(44+j*10,593,7,15,tone_c)
-		var note = "光源已断开。走走看。"
-		var subline = "收起收听盖，按 Q 回到行程。"
-		if charted:
-			note = "昨晚的城，白天也在吗？"
-			subline = "带着镜片走走，找读数最强的地方。"
-		if sensed():
-			note = "表针在动。"
-			subline = "向周围发一束光，听听看。"
-		if contact:
-			note = "回声    "+echo_line
-			subline = "照着回一遍    "+knocks
-		if listening:
-			subline = "听……"
-		if charted:
-			if answer:
-				note = "归航夜   /   初次相遇"
-				subline = "维拉还在练琴。再和她合奏一段吧。"
-			if tune():
-				button(614,558,190,49,"切换视野   R",mint,false)
-			else:
-				subline = "换回能收听的晶石。"
-		txt(note,273,575,20,cream)
-		txt(subline,273,607,16,dim)
-		button(838,557,140,50,"短光  1",gold,false)
-		button(989,557,121,50,"长光  2",gold,false)
-	if timer > 0 and mode == "map":
-		panel(242,74,681,53)
-		txt(notice,583,109,18,cream,true)
+	# Exploration HUD: only contextual information, never a permanent task dashboard.
+	if mode == "map":
+		if device:
+			box(24,18,220,40,"#10162dcc")
+			txt("收听  "+display_num(meter()),36,44,18,mint)
+			txt("1 短光   2 长光   Q 收起",920,44,15,cream)
+			if charted and tune():
+				txt("R 切换视野",920,66,15,cream)
+		else:
+			txt("风车渡",24,39,20,cream)
+		var nearby = near()
+		if nearby >= 0 and not walking:
+			var prompt = names[nearby]+"  ·  E"
+			if aiming and is_device(nearby):
+				prompt = names[nearby]+"  ·  E 试光"
+			box(455,550,242,36,"#10162dcc")
+			txt(prompt,576,574,17,cream,true)
+		txt("B 装备   J 手记   F 举杖",24,620,15,cream)
+		if timer > 0:
+			box(242,74,681,37,"#10162dcc")
+			txt(notice,583,99,17,cream,true)
 	if mode == "talk" or mode == "reply":
-		box(0,0,1152,648,"#080e2555")
-		panel(74,332,1004,276)
+		panel(74,430,1004,178)
 		if mode == "reply":
 			title_text = "河对岸的练习曲"
 			body_text = "你敲完最后一下，她停下来，把琴从长椅上抱到膝头，给你让出半个座位。|她在谱子的空白处写下自己的名字，又在旁边画了一面旗。|维拉。她画的那面旗，昨晚就飘在王宫上空。"
@@ -1714,20 +1603,20 @@ func paint():
 		elif show_other:
 			person = -1
 		if person >= 0:
-			cast_pic(person,939,338,223)
-		txt(title_text,117,390,26,gold)
+			cast_pic(person,1000,430,148)
+		txt(title_text,117,459,21,gold)
 		var words = body_text.split("|")
 		for i in range(len(words)):
-			txt(words[i],117,439+i*36,20,cream)
+			txt(words[i],117,490+i*25,18,cream)
 		if mode == "talk" and next_scene == "":
-			button(671,521,163,47,"看光匣",gold,false)
+			button(671,566,163,32,"看光匣",gold,false)
 		var continued = "继续"
 		if next_scene == "mirror":
-			button(660,521,168,47,"等会儿再来",cream,false)
+			button(660,566,168,32,"等会儿再来",cream,false)
 			continued = "举杖试一试"
 		if next_scene == "puff":
 			continued = "接过魔杖"
-		button(851,521,178,47,continued,mint,true)
+		button(851,566,178,32,continued,mint,true)
 
 # The village and the tower use the very same crystal chain as the wand.
 var chapter = 0
