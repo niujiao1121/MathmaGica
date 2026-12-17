@@ -14,7 +14,7 @@ function dot(x,y,r,c){ctx.beginPath();ctx.fillStyle=c;ctx.arc(x,y,r,0,Math.PI*2)
 function line(x,y,u,v,w,c){ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()}
 function txt(s,x,y,size,c,center=false){ctx.font='600 '+size+'px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';ctx.fillStyle=c;ctx.textAlign=center?'center':'left';ctx.fillText(s,round(x),round(y))}
 const atlas=/*ASSET_DATA*/.map(data=>{
- const bitmap=new Image();bitmap.src="data:image/webp;base64,"+data;return bitmap;
+ const bitmap=new Image();bitmap.src=data;return bitmap;
 });
 function pic(id,sx,sy,sw,sh,x,y,w,h){ctx.drawImage(atlas[id],sx,sy,sw,sh,round(x),round(y),w,h)}
 /*CHAPTER*/

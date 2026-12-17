@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MathmaGica · 麦河行纪</title>
+<style>
+*{box-sizing:border-box}html{background:#122f2b;color:#f3d896;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;justify-content:safe center;align-items:center;background:radial-gradient(ellipse at top,#365a49,#132f2b 70%);padding:6px}
+#game{display:block;flex:none;width:100%;box-shadow:0 12px 48px #04191280;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:1px solid #b89e63;border-radius:10px;user-select:none;-webkit-user-select:none}
+.serif{font-family:"Noto Serif CJK SC","Songti SC",serif}
+.hot{cursor:pointer;outline:none}.hot:hover>rect:first-child,.hot:focus-visible>rect:first-child{stroke:#dd9340;stroke-width:3px}.hot:active{opacity:.82}
+.idle,.float,.glow,.rain{animation:drift 3.8s ease-in-out infinite}.float{animation-duration:2.3s}.idle{animation-name:breathe}.step .idle{animation:drift .16s infinite}.glow{animation-name:blink}.rain{animation:drizzle .86s linear infinite}
+@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}@keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.7px)}}@keyframes blink{50%{opacity:.55}}@keyframes drizzle{from{transform:translate(0,0)}to{transform:translate(-16px,65px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:699px)and (orientation:portrait){body{padding:0;justify-content:safe center}#game{border-radius:0}}
+</style></head><body>
+<svg id="assets" aria-hidden="true" width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
+<radialGradient id="lamp"><stop stop-color="#fffacb"/><stop offset=".36" stop-color="#ffd570" stop-opacity=".75"/><stop offset="1" stop-color="#ffab35" stop-opacity="0"/></radialGradient>__ART__</defs></svg>
+<svg xmlns="http://www.w3.org/2000/svg" id="game" viewBox="0 0 1024 675" role="group" aria-label="MathmaGica 麦河行纪。点场景招牌互动，出发选择道路，手札查看帮助。"></svg>
+<noscript>请在允许 JavaScript 的浏览器中打开。</noscript>
+<script>const CAST=__CAST__;
+__SCRIPT__</script></body></html>

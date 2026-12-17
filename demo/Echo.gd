@@ -546,7 +546,7 @@ func river():
 	box(px-18,py-4,36,7,"#2323417a")
 	cast_pic(pose,px,py+bob,84)
 	if pose == 0 and not device:
-		for j in range(4):
+		for j in range(len(sockets)):
 			if sockets[j] > 0:
 				dot(px+19+j*2,py-29-j*5,3,hues[sockets[j]])
 	if device:
@@ -606,7 +606,7 @@ var other_places = [
 var stones = ["空座","吸光石","蜜珀","青苔晶","粉晶","雪盐"]
 var hues = [dim,"#ad99f4",gold,mint,"#f799bc",cream]
 var stock = [0,0,0,0,0,1]
-var sockets = [0,0,0,0]
+var sockets = [0]
 var hand = 0
 var from_socket = -1
 var down_x = -1.0
@@ -731,7 +731,9 @@ func take_reading():
 		chain = "空槽"
 	var row = chain+"     "+display_num(z[0])
 	var steps = trace()
-	var detail = "沿途    "+display_num(steps[0])+"   /   "+display_num(steps[1])+"   /   "+display_num(steps[2])+"   /   "+display_num(steps[3])
+	var detail = "沿途    "+display_num(steps[0])
+	for j in range(1,len(steps)):
+		detail += "   /   "+display_num(steps[j])
 	if len(records) == 0 or records[len(records)-1][0] != row or records[len(records)-1][1] != detail:
 		records.append([row,detail])
 	bench_msg = "末端读数  "+display_num(z[0])+"    ·    已记在手记里。"
@@ -989,10 +991,10 @@ func bench():
 	if foe == 2:
 		bench_msg = "把晶石拖上铜座。试光不消耗回合。按 J 看手记。"
 	if priming:
-		bench_msg = "拿起右下角的雪盐，嵌进任意一只圆座。再向右推铜箍，或者点左下角试光。"
+		bench_msg = "把雪盐嵌进杖芯旁的铜座。向右推铜箍，或点左下角试光。"
 
 func socket_at(x,y):
-	for i in range(4):
+	for i in range(len(sockets)):
 		if abs(x-(250+195*i)) <= 72 and abs(y-204) < 72:
 			return i
 	return -1
@@ -1060,9 +1062,9 @@ func press_at(x,y):
 		return
 	elif y > 546 and x < 500:
 		unlatch()
-		sockets = [0,0,0,0]
-		if night == 6:
-			sockets = [3,4,0,0]
+		for j in range(len(sockets)):
+			if night != 6 or j >= 2:
+				sockets[j] = 0
 		measured = false
 		spark = 0
 		bench_msg = "能取下的晶石都已放回。"
@@ -1295,7 +1297,7 @@ func secure():
 
 func operate_latch():
 	if priming and available(5) > 0:
-		bench_msg = "把右下角的雪盐嵌进杖身。四个位置都能放。"
+		bench_msg = "把右下角的雪盐嵌进杖芯旁的铜座。"
 		return
 	if clasped and measured:
 		unlatch()
@@ -1320,10 +1322,10 @@ func draw_meter(x,y,val,lit):
 
 func draw_bench():
 	pic(2,0,0,1672,941,0,0,1152,648)
-	var tool_name = "随身光匣"
+	var tool_name = "随身光匣  ·  四槽"
 	var caption = "轻按左侧的杖芯试光"
 	if foe > 0 or chapter < 2:
-		tool_name = "白榆木杖"
+		tool_name = "白榆木杖  ·  "+str(len(sockets))+" 槽"
 		caption = "把晶石嵌进杖身，向右推铜箍"
 	elif night == 6:
 		tool_name = "引航塔  ·  备用灯"
@@ -1343,18 +1345,18 @@ func draw_bench():
 	for k in range(43):
 		var x = 135+k*19
 		line(x,206,x+20,203+3*sin(k),2,"#52232b")
-	for j in range(5):
+	for j in range(len(sockets)+1):
 		var x = 170+195*j
 		box(x,178,15,50,"#473029")
 		box(x+2,180,11,45,"#c3904f")
 		box(x+4,180,4,42,cream)
 	var value = 100.0
-	for j in range(5):
+	for j in range(len(sockets)+1):
 		var u = 250+195*(j-1)
 		var end = u+195
 		if j == 0:
 			u = 110
-		if j == 4:
+		if j == len(sockets):
 			end = 1000
 		if abs(value) > 0.001 and measured and elapsed_light > 0.14*j:
 			var c = gold
@@ -1366,7 +1368,7 @@ func draw_bench():
 			if value < 0:
 				f = 1.0-f
 			star(u+(end-u)*f,203,6,cream)
-		if j < 4:
+		if j < len(sockets):
 			value = values[j]
 	rim(109,204,43)
 	if measured:
@@ -1380,7 +1382,7 @@ func draw_bench():
 		line(71+i*4,237+i*5,111,257,3,"#dea65d")
 	star(110,151,5,cream)
 	star(110,257,5,cream)
-	for j in range(4):
+	for j in range(len(sockets)):
 		var x = 250+j*195
 		var i = sockets[j]
 		rim(x,204,48)
@@ -1421,7 +1423,7 @@ func draw_bench():
 		txt("铜箍已扣",1011,134,17,dim,true)
 	var reading = "末端   —"
 	if measured and elapsed_light > 0.6:
-		reading = "末端   "+display_num(values[3])
+		reading = "末端   "+display_num(values[len(values)-1])
 	txt(reading,1012,300,18,cream,true)
 	txt(bench_msg,576,361,18,cream,true)
 	for i in range(1,6):
@@ -1693,14 +1695,15 @@ func victory():
 		stock[2] = 1
 		stock[3] = 1
 		quality[5] = 0.2
+		sockets.append(0)
 		measured = false
 		hint_level = 0
-		talk("小澄   /   风车工坊","好了，风帆能转了。等我接完这根线就去桥上找你。|给你一片蜜珀、一片青苔晶。我还把那块雪盐换成了成色好的。|你先到旧石桥看看，灯线好像又被什么压住了。")
+		talk("小澄   /   风车工坊","转了！哎，杖借我一下，别急着收。|瞧，多钉个铜座，两片就能一块儿用了。雪盐也给你换了块好的。|蜜珀和青苔晶你拿着。去旧石桥看看，什么东西把灯线压住了？")
 	elif chapter == 1:
 		chapter = 2
 		stock[1] = 2
 		hint_level = 0
-		sockets = [0,0,0,0]
+		sockets = [0,0]
 		measured = false
 		talk("小澄   /   旧石桥","赶上了！你姐的船该过海岬了。你替我看着，我去接灯。|我把杖上的石头收回匣子了。垫一片吸光石，别让塔光晃了眼。|点灯试一下，末端的表指到零就好。","lens")
 
@@ -1766,7 +1769,7 @@ func draw_fight():
 	if ward > 0:
 		draw_field(224,357,123,mint)
 	cast_pic(pose,229,367+sin(t*2)*2,183)
-	for j in range(4):
+	for j in range(len(sockets)):
 		if sockets[j] > 0:
 			if pose == 0:
 				jewel(sockets[j],268+3*j,303-9*j+sin(t*2)*2,0.92)
@@ -1843,7 +1846,7 @@ func set_night(n):
 	if n == 7:
 		tone(392,1.5)
 	if n == 8:
-		sockets = saved_lens
+		sockets = [saved_lens[0],saved_lens[1],0,0]
 		measured = false
 		hint_level = 0
 		device = true
@@ -1851,7 +1854,7 @@ func set_night(n):
 		clock = 0
 		last_contact = 7
 		mode = "map"
-		talk("姐姐   /   返航后的清晨","还好你把灯点起来了。你看，我都没来得及把帆收好。|……你昨晚看见一座城？等一下，我把海图拿来。|你先把它画下来。这里往东，海图上什么都没有。")
+		talk("姐姐   /   返航后的清晨","昨晚多亏了你那盏灯。小澄把备用灯的两个座也接到你光匣上了。|……你说，往东还能看见一座城？|把它画在这儿，趁我还记得昨晚船停在哪儿。")
 
 func next_night():
 	if night == 1 or night == 2 or night == 3 or night == 4 or night == 5 or night == 7:

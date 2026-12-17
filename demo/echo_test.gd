@@ -34,7 +34,7 @@ func reach(i):
 	g.key("e")
 
 func handshake():
-	click(905,580)
+	g.key("1")
 	assert(g.listening)
 	wait_ticks(50)
 	assert(not g.listening and g.echo_line == "短  短  长")
@@ -50,7 +50,12 @@ func handshake():
 	g.key("e")
 
 func aim():
-	click(977,575)
+	var destination = 7
+	if g.chapter == 0:
+		destination = 0
+	elif g.chapter == 1 and g.struggled and not g.garden_tip:
+		destination = 5
+	click(g.xs[destination],g.ys[destination])
 	wait_ticks(125)
 
 func run():
@@ -59,6 +64,16 @@ func run():
 	aim()
 	click(945,550)
 	assert(g.mode == "bench" and g.priming)
+	assert(g.sockets == [0] and g.trace() == [100.0])
+	# Old invisible hit targets must reject both drag and two-click input.
+	for x in [445,640,835]:
+		drag(984,427,x,204)
+		assert(g.sockets == [0] and g.available(5) == 1)
+		click(984,427)
+		click(x,204)
+		assert(g.sockets == [0] and g.available(5) == 1)
+	click(350,574)
+	assert(g.sockets == [0])
 	click(630,570)
 	assert(g.mode == "bench" and not g.measured)
 	drag(984,427,250,204)
@@ -66,12 +81,18 @@ func run():
 	drag(987,204,1044,204)
 	wait_ticks(18)
 	assert(g.measured and g.prior_output == 110 and g.clasped)
+	assert(g.trace() == [110.0])
+	drag(250,204,835,204)
+	assert(g.sockets == [5] and g.clasped and g.measured)
 	click(630,570)
 	assert(g.mode == "fight" and g.foe == 1)
 	g.key("1")
 	assert(g.enemy_life == 25 and g.life == 68)
 	g.key("1")
 	assert(g.chapter == 1 and g.quality[5] == 0.2)
+	assert(g.sockets == [5,0] and g.available(5) == 0)
+	assert(g.socket_at(445,204) == 1 and g.socket_at(640,204) == -1)
+	assert(g.beam(100.0,0.0) == [120.0,0.0])
 	g.key("e")
 	aim()
 	g.key("1")
@@ -91,11 +112,12 @@ func run():
 	drag(576,427,250,204)
 	click(630,570)
 	assert(g.aiming and g.clasped)
+	assert(g.sockets == [3,0])
 	click(947,400)
 	wait_ticks(32)
 	assert(g.fixtures[5] == -25 and g.garden_done)
 	for i in [0,3,7]:
-		click(450,31)
+		g.key("f")
 		click(g.fx[i],g.fy[i])
 		wait_ticks(35)
 		assert(g.fixtures[i] == -25)
@@ -116,7 +138,7 @@ func run():
 	click(432,552)
 	assert(g.ward == 2 and g.life == 68)
 	click(134,552)
-	assert(g.chapter == 2)
+	assert(g.chapter == 2 and g.sockets == [0,0])
 	click(931,550)
 	click(154,574)
 	assert(not g.lens_ready())
@@ -153,6 +175,8 @@ func run():
 	assert(g.night == 7)
 	g.key("e")
 	assert(g.charted and g.night == 8 and g.device)
+	assert(g.sockets == [1,0,0,0] and g.available(1) == 1)
+	assert(g.body_text.split("|").size() <= 3)
 	g.key("e")
 	reach(3)
 	assert(g.sensed())
@@ -202,5 +226,5 @@ func run():
 	g.key("j")
 	reach(4)
 	assert("海图" in g.body_text)
-	print("PASS: combat, defeat, retreat, gear, ward, advice, rescue, crystal chains, contact, signal interruption, bridge and viewpoints")
+	print("PASS: progressive slots, combat, defeat, retreat, gear, ward, advice, rescue, crystal chains, contact, signal interruption, bridge and viewpoints")
 	quit()
