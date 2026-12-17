@@ -34,10 +34,15 @@ function locals(){return folk.filter(f=>resident(f)===s.k)}
 function roadCost(r){if(r.name==='赶集船'&&(phase()===3||climate()===1))return [2,'等拖船'];if(r.name==='风车山脚'&&rain()&&!s.flags.baffle)return [2,'山泥湿滑'];if(['吊桥街','山腰栈道'].includes(r.name)&&phase()>=2&&!s.flags.ward&&!(s.flags.cable&&r.name==='吊桥街'))return [2,'翼兽绕行'];return [1,'通畅']}
 function roads(){return R.filter(r=>[r.a,r.b].includes(s.k))}
 function to(r){return r.a===s.k?r.b:r.a}
+// Keep the original save keys. Only roads inside the surveyed regions count.
+const surveyTowns=towns.filter(k=>['A','B'].includes(T[k].region))
+const surveyRoads=R.filter(r=>surveyTowns.includes(r.a)&&surveyTowns.includes(r.b))
+const visitedTowns=()=>surveyTowns.filter(k=>s.found.includes(k)).length
+const visitedRoads=()=>surveyRoads.filter(r=>s.paths.includes(r.name)).length
 function arrive(r){
  let k=to(r),[cost,reason]=roadCost(r);if(![r.a,r.b].includes(s.k))return
  advance(cost);s.k=k;heroX=r.b===k?15:84;if(!s.found.includes(k))s.found.push(k);if(!s.paths.includes(r.name))s.paths.push(r.name)
- if(s.found.length===7&&s.paths.length===10&&!s.flags.survey){s.flags.survey=true;learn('survey','麦河到风车岭，十条路都走遍了。地图右下角多了一枚测绘印。');s.coins+=5;jot('走遍十条路，获得测绘印与五枚铜币。')}
+ if(!s.flags.survey&&visitedTowns()===surveyTowns.length&&visitedRoads()===surveyRoads.length){s.flags.survey=true;learn('survey','麦河到风车岭，沿途的路都走遍了。地图右下角多了一枚测绘印。');s.coins+=5;jot('走遍麦河与风车岭的道路，获得测绘印与五枚铜币。')}
  jot('经'+r.name+'抵达'+loc(k)+'。'+(cost>1?reason+'，多花了一段。':''));curRoad=null
 }
 __TRANSFORM__

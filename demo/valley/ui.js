@@ -181,7 +181,7 @@ function mapView(){
  Y+=hh+12
  p(feed||'你在'+loc(s.k)+'。橙色道路可以直接走，虚线还没走过。',ink,18)
  grid(roads().map(r=>[loc(to(r))+' · '+roadCost(r)[0]+' 段'+(roadCost(r)[1]==='通畅'?'':' / '+roadCost(r)[1]),()=>{curRoad=r;go('way')},'main',19]),2,mob?61:51)
- text('聚落 '+s.found.length+' / 7　　　　道路 '+s.paths.length+' / 10',W/2,Y+17,18,muted,'middle');Y+=36
+ text('聚落 '+visitedTowns()+' / '+surveyTowns.length+'　　　　道路 '+visitedRoads()+' / '+surveyRoads.length,W/2,Y+17,18,muted,'middle');Y+=36
 }
 function fight(type,where='place'){if(s.hp<=0)s.hp=maxHP;startBattle(type,where);go('battle')}
 function finishBattle(a){
@@ -231,11 +231,11 @@ function peopleView(){
 }
 function journal(){
  header('旅行手札');Y+=16
- p('走过 '+s.found.length+' 处聚落、'+s.paths.length+' 条路　·　'+(s.flags.survey?'测绘印已入册':s.slots.length+' 槽木杖')+(s.flags.wood?'　·　杖坯在袋中':''),jade,19)
+ p('走过 '+visitedTowns()+' 处聚落、'+visitedRoads()+' 条路　·　'+(s.flags.survey?'测绘印已入册':s.slots.length+' 槽木杖')+(s.flags.wood?'　·　杖坯在袋中':''),jade,19)
  grid([['见闻',()=>{page=0;go('notes')}],['试光记录',()=>{page=0;go('records')}],['往事',()=>{page=0;go('log')}],['熟人行踪',()=>go('people')],['本地告示',()=>go('bulletin')],['走过的路',()=>go('map')],['旧物',()=>go('relicBook'),'honey'],['街头见闻',()=>go('street')]],mob?2:4,54)
  hr();label('旅人须知')
  p('想装第二片晶石？石拱城有旧杖行，柳堤医馆肯借杖，风车岭的工坊能改装。',ink,19)
- p('先点杖上的槽，再选晶片。光从左向右通过。战斗中换装不耗回合。走遍十条路可得测绘印。',ink,19)
+ p('先点杖上的槽，再选晶片。光从左向右通过。战斗中换装不耗回合。走遍本区道路可得测绘印。',ink,19)
  grid([[s.muted?'打开音效':'关闭音效',()=>{s.muted=!s.muted;ping();draw()}],['重新出发',()=>go('confirm')]],2)
  p(storage?'行囊、体力和旅程保存在当前浏览器。重开页面回到聚落，对局从头开始。':'当前环境不能自动存档，关闭页面后进度会丢失。',muted,17)
 }

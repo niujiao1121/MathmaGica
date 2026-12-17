@@ -66,7 +66,7 @@ function roadExtra(){
 function pass(info=''){
  let r=curRoad,old=s.flags.survey
  arrive(r)
- if(!old&&s.flags.survey)info=(info?info+'\n':'')+'走遍十条路。获得测绘印和 5 铜。'
+ if(!old&&s.flags.survey)info=(info?info+'\n':'')+'走遍本区道路。获得测绘印和 5 铜。'
  home(info)
 }
 function wayView(){

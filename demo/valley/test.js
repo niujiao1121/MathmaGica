@@ -89,3 +89,36 @@ for(let order of [ ['H','A0','A1','A2','B0','B1','B2'],['B2','B1','B0','A2','A1'
  click('街头见闻',/^看看/,'回街头',/^看看/,'返回','返回');expect('s.notes.length',4)
 }
 console.log('7 relics, both discovery orders and repeated inspection OK. Total actions',total)
+
+// An imported trail must neither replace a local road nor block completion.
+{
+ const {run}=make()
+ run('s=fresh(); s.paths.push("外区支路"); s.found.push("X"); save(); s=load()')
+ const travel=name=>run('arrive(R.find(r=>r.name==='+JSON.stringify(name)+'))')
+ for(const name of ['河堤小路','草药滩','赶集船','磨坊坡','麦田官道','旧驿路','吊桥街','风车长坡','风车山脚','风车山脚']) travel(name)
+ assert.equal(run('!s.flags.survey && s.coins===2'),true)
+ run('s.found=s.found.filter(k=>k!=="X")')
+ travel('风车山脚')
+ assert.equal(run('!s.flags.survey && s.coins===2'),true,'foreign road counted')
+ travel('风车山脚')
+ travel('山腰栈道')
+ assert.equal(run('s.flags.survey && s.coins===7'),true)
+ run('save(); s=load()')
+ travel('山腰栈道')
+ assert.equal(run('s.flags.survey && s.coins===7'),true)
+ console.log('Survey: foreign keys, last local road and reload OK')
+}
+
+// Verify the shared transformation behind the proposed clinic experiment.
+{
+ const {run}=make()
+ const beam=(ids,power=100)=>Array.from(run(JSON.stringify(ids)+'.reduce(([x,y],id)=>transformCrystal(x,y,id),['+power+',0])')).map(n=>n===0?0:n)
+ assert.deepEqual(beam([3]),[-25,0])
+ assert.deepEqual(beam([3,4]),[0,25])
+ assert.deepEqual(beam([3,4,1]),[-12.5,0])
+ assert.deepEqual(beam([4,3]),[-12.5,0])
+ assert.equal(beam([1],0)[0],0)
+ assert.equal(beam([3,1])[0],0)
+ assert.equal(beam([4,3,1])[0],0)
+ console.log('Shared crystal order and hidden component OK')
+}
