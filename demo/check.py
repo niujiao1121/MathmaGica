@@ -46,10 +46,10 @@ def check_routes():
 def main():
     if (ROOT / '.git').exists():
         tracked = subprocess.check_output(
-            ['git', 'ls-files', '--', 'dist/', 'build/', 'MathmaGica*.html', '*.tmp'],
+            ['git', 'ls-files', '-ci', '--exclude-standard'],
             cwd=ROOT, text=True)
         if tracked:
-            sys.exit('Generated files in Git index:\n' + tracked)
+            sys.exit('Ignored files in Git index:\n' + tracked)
     check_routes()
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name)
