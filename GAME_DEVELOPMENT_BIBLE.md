@@ -253,7 +253,7 @@ CD PROJEKT RED 的任务设计分享将参与感、选择与后果、节奏、�
 ### 9.1 当前代码库事实（本版编写时核对）
 
 - Godot 4 项目；当前开发分支为 `demo/imaginary-discovery`，保留 `main`。根 README 为原始玩法规则；PROJECT_KNOWLEDGE.md 为长期设定；demo/MathmaGica-Design.md 为当前归航夜设计；demo/README.md 记录运行与构建。
-- 归航夜：demo/Echo.gd、demo/Echo.tscn、demo/echo_test.gd、demo/echo.in，根目录 MathmaGica-Echo.html。风车渡、渡口原型分别保留。网页构建工具 demo/web.py，使用项目约定的可移植代码子集；不得直接只改生成 HTML 而漏改源逻辑。
+- 归航夜：demo/Echo.gd、demo/Echo.tscn、demo/echo_test.gd、demo/echo.in，本地构建 dist/MathmaGica-Echo.html。风车渡、渡口原型分别保留。网页构建工具 demo/web.py，使用项目约定的可移植代码子集；不得直接只改生成 HTML 而漏改源逻辑。
 - 以上只是读取仓库的结果，未在此次文档工作中运行游戏测试，不代表已验证当前构建。
 
 ### 9.2 实现原则
@@ -268,7 +268,7 @@ CD PROJEKT RED 的任务设计分享将参与感、选择与后果、节奏、�
 - [ ] 可运行的完整操作路径；新增功能有可感知反馈，失败可恢复，不产生软锁或资源永久丢失。
 - [ ] 规则正确性、组合/边界、早到/晚到/重复触发/跳过、相关旧内容回归覆盖。
 - [ ] 若修改当前 Demo，按 demo/README.md 在仓库根运行 `godot --headless --script demo/echo_test.gd` 与 `python3 demo/web.py`；修改旧章节时运行其对应测试和构建（`--mill` / `--discovery`）。实际验证输出，并在可用环境里进行浏览器/引擎试玩。无法运行的项目必须如实报告。
-- [ ] 源代码、可玩构建、必要文档同步；检查 diff，不提交缓存、凭证、无关二进制或未授权素材。
+- [ ] 从当前源码独立生成并验证可玩版本，构建产物不进 Git，更新必要文档。检查 diff，不提交缓存、凭证、无关二进制或未授权素材。
 - [ ] 文档-only 变更验证路径、引用及内容读回，不冒称游戏已测试。
 - [ ] 在用户指定开发分支提交，保留 main，不擅自合并或发布；给出可核验的 commit、已测/未测、风险、自己决定的事项。
 

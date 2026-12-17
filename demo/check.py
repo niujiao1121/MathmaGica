@@ -1,5 +1,7 @@
 """Check both active prototypes without touching local builds or saves."""
+import base64
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -42,6 +44,12 @@ def check_routes():
 
 
 def main():
+    if (ROOT / '.git').exists():
+        tracked = subprocess.check_output(
+            ['git', 'ls-files', '--', 'dist/', 'build/', 'MathmaGica*.html', '*.tmp'],
+            cwd=ROOT, text=True)
+        if tracked:
+            sys.exit('Generated files in Git index:\n' + tracked)
     check_routes()
     with tempfile.TemporaryDirectory() as name:
         tmp = Path(name)
@@ -51,13 +59,24 @@ def main():
         def run(*args):
             subprocess.run(args, cwd=tmp, check=True)
 
-        run('godot', '--headless', '--script', 'demo/echo_test.gd')
-        for chapter, flags in [('Echo', []), ('Valley', ['--valley'])]:
-            path = f'MathmaGica-{chapter}.html'
-            run(sys.executable, 'demo/web.py', *flags, '--linked')
-            if (tmp / path).read_bytes() != (ROOT / path).read_bytes():
-                sys.exit(f'{path} stale. Run python3 demo/web.py {" ".join(flags)} --linked')
-            run(sys.executable, 'demo/web.py', *flags)
+        for test in ['echo_test.gd', 'mill_test.gd', 'test.gd']:
+            run('godot', '--headless', '--script', 'demo/' + test)
+        run(sys.executable, 'demo/web.py', '--all', '--linked')
+        run(sys.executable, 'demo/web.py', '--all')
+        for suffix, count in [('-Echo', 4), ('-Valley', 9), ('-Mill', 0), ('', 0)]:
+            filename = f'MathmaGica{suffix}.html'
+            linked = (tmp / 'build' / filename).read_text(encoding='utf-8')
+            standalone = (tmp / 'dist' / filename).read_text(encoding='utf-8')
+            assets = re.findall(r'demo/[\w/.-]+\.webp', linked)
+            if len(assets) != count:
+                sys.exit(f'{filename}: unexpected asset count {len(assets)}')
+            for asset in assets:
+                data = (tmp / 'build' / asset).read_bytes()
+                if not data or data != (ROOT / asset).read_bytes():
+                    sys.exit(f'{filename}: invalid preview asset {asset}')
+                linked = linked.replace(asset, 'data:image/webp;base64,' + base64.b64encode(data).decode())
+            if linked != standalone:
+                sys.exit(f'{filename}: preview and standalone differ')
         for script in ['echo_web_test.js', 'valley/test.js', 'valley/branches.js']:
             run('node', 'demo/' + script)
 

@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm');
-const script=fs.readFileSync('MathmaGica-Echo.html','utf8').split('<script>')[1].split('</script>')[0];
+const script=fs.readFileSync(__dirname+'/../dist/MathmaGica-Echo.html','utf8').split('<script>')[1].split('</script>')[0];
 let canvas={getContext(){return new Proxy({},{get(){return ()=>{}}})},getBoundingClientRect(){return {left:0,top:0,width:1152,height:648}},setPointerCapture(){}}
 let env={document:{querySelector(){return canvas}},addEventListener(){},Image:class {decode(){return Promise.resolve()}},performance:{now:()=>0},requestAnimationFrame(){}}
 vm.createContext(env)

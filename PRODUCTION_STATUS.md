@@ -4,7 +4,7 @@
 
 ## 当前已知基线
 
-- 分支：demo/imaginary-discovery；默认场景：demo/Echo.tscn；试玩包：MathmaGica-Echo.html。
+- 分支：demo/imaginary-discovery；默认场景：demo/Echo.tscn；本地构建：dist/MathmaGica-Echo.html。
 - 上一批原型：Mill、Chapter。构建和测试命令见 demo/README.md。
 - 规则与长期方向：README.md、PROJECT_KNOWLEDGE.md。设计文档：demo/MathmaGica-Design.md。
 - 在 55400aad9f59020f13649568614717e75f2eca15 上整合单槽修订和麦河行纪。沿用场景交互及底部对话框，测试通过点击场景中的工坊、温室和石桥推进。
@@ -23,6 +23,10 @@
 | PROD-007 | 增加可重复构建与自动 QA | P2 | Review | PROD-002；根据真实瓶颈选择轻量脚本或 CI，必须实际验证，不把工具本身当终点 |
 
 此顺序是本次提出的默认工作计划，不替代用户新要求；不得将未做的工作改为 Done。
+
+## 2026-12-17 · PROD-007 构建分离
+
+基于 e4ad0c8。以下旧记录中的根目录成品与过期版本比对仅为历史。四份 HTML 和 18 个编辑器临时文件退出版本跟踪，保留原提交。构建命令见[试玩说明](demo/README.md)。检查脚本直接从源码生成预览和独立版，核对图集及页面等价性，拒绝索引中的构建产物和临时文件。未配置托管 CI，未发布 Release。浏览器和盲测状态不变。
 
 ## 2026-12-17 · 工程复核与王国评审
 

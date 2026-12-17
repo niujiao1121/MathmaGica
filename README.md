@@ -1,4 +1,6 @@
-"# MathmaGica" 
+# MathmaGica
+
+本分支只管理源码、输入资源、依赖、测试和文档。运行 `python3 demo/web.py --all` 在 `dist/` 生成四份可单独打开的离线试玩。章节选择、开发预览与检查见[构建说明](demo/README.md)。
 
 ## 游戏玩法
 

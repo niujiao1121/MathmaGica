@@ -8,6 +8,6 @@
 
 ## 工程检查
 
-在仓库根运行 `python3 demo/check.py`。要求 Godot 4、Python 3、Node.js。脚本在临时目录检查路网、Godot 流程、两份仓库版 HTML 与源码的一致性，并在内嵌版运行 Node 回归。脚本不会替你更新成品。按 [试玩说明](demo/README.md) 的 --linked 命令重建变更的章节。涉及共享运算时两份都重建。提交前检查 git diff --check 和文件清单，排除缓存、临时文件、无关资产。浏览器与独立试玩另记。
+在仓库根运行 `python3 demo/check.py`。要求 Godot 4、Python 3、Node.js。脚本检查 Git 索引和路网，在临时目录运行 Godot、四章双模式构建及活跃章节 Node 回归。开发预览放 build/，离线成品放 dist/，两者均不进 Git。分发前从已验证的提交单独构建，记录版本和校验值。提交前检查 git diff --check 和文件清单，排除缓存、临时文件、无关资产。浏览器与独立试玩另记。
 
 [王国规划](KINGDOM.md) 单独评审。规划节点只进 demo/kingdom.plan.json。麦河存档使用聚落 ID 和道路名称，改名须考虑迁移。

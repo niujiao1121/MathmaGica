@@ -1,2 +1,10 @@
 # Godot 4+ specific ignores
 .godot/
+
+# Local previews, standalone builds and Godot editor leftovers
+/build/
+/dist/
+/MathmaGica*.html
+*.tmp
+__pycache__/
+*.pyc

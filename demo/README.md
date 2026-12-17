@@ -1,6 +1,18 @@
+# 从源码构建
+
+在仓库根目录运行。默认生成归航夜。选项 --valley、--mill、--discovery 分别生成麦河行纪、风车渡和渡口。使用 Python 3.10 或更高版本。
+
+| 命令 | 输出与用途 |
+| --- | --- |
+| `python3 demo/web.py --all` | dist/ 下四份独立 HTML。给玩家只发对应章节文件 |
+| `python3 demo/web.py --all --linked` | build/ 下四份本地预览及所需图集 |
+| `python3 demo/check.py` | 在临时目录重建、校验并测试，不写入 build/ 或 dist/。另需 Godot 4 和 Node.js |
+
+Git 不跟踪上述两个目录。开发时修改源码和输入资源，勿手改成品。分发前从干净提交重建，可用 `git rev-parse HEAD` 和 `sha256sum dist/*.html` 记录版本与校验值。历史仓库版可从 [e4ad0c8](https://github.com/niujiao1121/MathmaGica/tree/e4ad0c87943cc02c0890b7772e48ae2a60acdb2c) 整体取回，旧版外链页面需保留同版本 demo 目录。
+
 # 归航夜
 
-这是当前分支的默认试玩章节。下载并解压整个仓库，用浏览器打开根目录的 MathmaGica-Echo.html，也可以用 Godot 4 打开项目运行 demo/Echo.tscn。无需联网。建议横屏。刷新会重新开始。
+这是当前分支的默认试玩章节。构建后用浏览器打开 dist/MathmaGica-Echo.html，也可以用 Godot 4 打开项目运行 demo/Echo.tscn。无需联网。建议横屏。刷新会重新开始。
 
 姐姐今晚第一次领船回家。去风车工坊找小澄，路上遇到麻烦可以先回来问问其他人。
 
@@ -8,7 +20,7 @@
 
 点击地点移动和交谈。地图上也可以用方向键或 WASD 移动，E 调查。B 打开晶石匣，J 翻开手记，M 切换声音。晶石可以拖动，也可以先点晶石、再点铜座。拖回下方即可卸下。按 F 举杖，再选卷线轴、桥灯、阅读灯或温室转镜。按 B 换晶石，回来后可以继续试。点击空地或按 Esc 收杖。
 
-美术图集在 demo/art 中。程序读取同一组原尺寸 WebP，使用独立的地图位置和角色切片。仓库里的两个 HTML 均使用相对路径，保留旁边的 demo 目录。下列构建命令默认将素材内嵌，生成可以单独发送的离线文件。要恢复仓库版，分别执行 python3 demo/web.py --linked 和 python3 demo/web.py --valley --linked。音效和环境音乐由游戏实时合成。
+开发预览的图集随 HTML 复制到 build/demo/，请保留相对路径。离线版已内嵌图集。音效和环境音乐由游戏实时合成。
 
 [设计总结和试玩观察](MathmaGica-Design.md) 包含剧情与解法。给第一次玩的朋友只发 HTML 即可。
 
@@ -24,7 +36,7 @@ Echo.gd 同时提供 Godot 逻辑和网页端的可移植代码。echo.in 提供
 
 ## 麦河行纪
 
-在根目录打开 MathmaGica-Valley.html。早市可以跟姐姐坐船去石拱城，也可以直接出发去磨溪镇。试光不会消耗时间。猜不出装法时可以点「找条线索」。进度保存在浏览器的本地存储中，存储不可用时只能在当前页面游玩。
+构建后打开 dist/MathmaGica-Valley.html。早市可以跟姐姐坐船去石拱城，也可以直接出发去磨溪镇。试光不会消耗时间。猜不出装法时可以点「找条线索」。进度保存在浏览器的本地存储中，存储不可用时只能在当前页面游玩。
 
 ```sh
 python3 demo/web.py --valley
@@ -40,7 +52,7 @@ node demo/valley/branches.js
 
 # 风车渡的末班船
 
-本版场景为 Mill.tscn。根目录 MathmaGica-Mill.html 可离线运行。点击地点或使用方向键移动，E 互动，B 展开或收起法杖，M 开关环境声。把晶石从匣中拖到铜座，或先点晶石再点铜座。把杖上的晶石拖回匣中可卸下，拖到另一个座可交换。试光后扣紧铜箍。无存档、无联网记录。
+本版场景为 Mill.tscn。构建后 dist/MathmaGica-Mill.html 可离线运行。点击地点或使用方向键移动，E 互动，B 展开或收起法杖，M 开关环境声。把晶石从匣中拖到铜座，或先点晶石再点铜座。把杖上的晶石拖回匣中可卸下，拖到另一个座可交换。试光后扣紧铜箍。无存档、无联网记录。
 
 开发者可阅读 [试玩观察说明](PLAYTEST.md)。在根目录执行 `godot --headless --script demo/mill_test.gd` 验证流程，`python3 demo/web.py --mill` 构建网页版。
 
@@ -48,7 +60,7 @@ node demo/valley/branches.js
 
 # 渡口的灯
 
-在 Godot 4 打开根目录的 project.godot，直接运行 demo/Chapter.tscn。原型地图保留在 game.tscn。也可下载仓库根目录的 MathmaGica.html，直接用桌面浏览器打开，无需服务器。横屏操作更方便。
+在 Godot 4 打开根目录的 project.godot，直接运行 demo/Chapter.tscn。原型地图保留在 game.tscn。也可构建后打开 dist/MathmaGica.html，直接用桌面浏览器打开，无需服务器。横屏操作更方便。
 
 点地点移动，点对话继续。回村可休息。战斗中先选杖孔，再点晶石。守护能挡下一击并恢复生命与魔力。可以撤离、回村或在旧观星台试灯。本章不自动保存。
 
